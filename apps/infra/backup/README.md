@@ -1,14 +1,20 @@
 # Backup
 
-Weekly encrypted offsite backup of `hostRoot`/`paths` (today `/data/tier1` and
-`/data/tier2`) to the Cloudflare R2 bucket `homelab-backup`, kept strictly
-inside the R2 free tier. How the guards work is described at the top of
-[`scripts/backup.sh`](scripts/backup.sh); the limits are in `values.yaml`.
+Daily (04:00) encrypted offsite backup of `hostRoot`/`paths` (today
+`/data/tier1` and `/data/tier2`) to the Cloudflare R2 bucket `homelab-backup`,
+kept strictly inside the R2 free tier. How the guards work is described at the
+top of [`scripts/backup.sh`](scripts/backup.sh); the limits are in `values.yaml`.
 
 Each run snapshots the paths read-only (bcachefs), packs them into one
 `homelab-<YYYYMMDD>.tar.zst.age` encrypted to the SSH public keys in
 `values.yaml`, uploads it, then writes a `.ok` marker holding its sha256 and size.
-Only archives with a marker count; at most `keep` are kept.
+Only archives with a marker count.
+
+Retention: at most `keep` (7) archives. Before each upload the oldest are
+deleted until the new archive fits under `hardCap` (9 GB, below the 10 GB free
+tier), always keeping at least one old archive. If even that doesn't fit, the
+run uploads nothing and fails (`BackupFailed`); above `warnAt` (8 GB) the
+bucket raises `BackupBucketNearCap`.
 
 ## Setup (done once)
 

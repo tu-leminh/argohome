@@ -1,5 +1,5 @@
-schedule: "0 4 * * 0" # weekly, Sunday 04:00 (node time)
-# Packages are installed at start; the job runs once a week, so no custom image.
+schedule: "0 4 * * *" # daily, 04:00 (node time)
+# Packages are installed at start; the job runs once a day, so no custom image.
 image: alpine:3.22
 packages: bcachefs-tools tar zstd age rclone coreutils
 
@@ -23,7 +23,7 @@ exclude:
 
 # Free-tier guards (see scripts/backup.sh). R2 free tier: 10 GB storage,
 # 1M Class A and 10M Class B operations per month.
-keep: 2 # archives retained, including the newest
+keep: 7 # archives retained, including the newest (a week of dailies); fewer if they no longer fit under hardCap
 hardCap: 9000000000 # bytes
 warnAt: 8000000000
 classABudget: 50000 # per month
