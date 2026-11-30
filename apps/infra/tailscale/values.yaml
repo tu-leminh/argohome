@@ -18,11 +18,11 @@ ingresses:
     serviceName: infra-argocd-server
     port: 80 # argocd-server now genuinely serves plaintext HTTP (server.insecure)
     host: argo
-  - name: homepage
+  - name: homarr
     namespace: infra
-    serviceName: homepage
+    serviceName: homarr
     port: 80
-    host: homepage
+    host: homarr
   - name: autobrr
     namespace: media
     serviceName: media-autobrr

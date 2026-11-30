@@ -1,6 +1,6 @@
 # Homarr v2. Boards, apps and integrations live in its SQLite database
 # (/appdata, tier2 so the R2 backup covers it) and are edited in its web UI,
-# not here. It runs next to Homepage until the board is built.
+# not here. The first visitor creates the admin account.
 image:
   repository: ghcr.io/homarr-labs/homarr
   tag: v2.15.0
@@ -11,17 +11,19 @@ service:
 persistence:
   existingClaim: infra-homarr-config-pvc
 
-# The first visitor creates the admin account, so the public routes stay off
-# until that is done over the LAN (http://10.0.1.22).
+# The apex DDNS names (Homepage's before). `listener` is the Gateway's HTTPS
+# listener for that host: routes in the infra namespace would otherwise also
+# attach to the plaintext HTTP listener and skip the redirect.
 routes:
   - name: duckdns
-    host: homarr.epricesx.duckdns.org
-    listener: duckdns-wildcard
-    enabled: false
+    host: epricesx.duckdns.org
+    listener: duckdns-apex
   - name: freemyip
-    host: homarr.lmtu.freemyip.com
-    listener: freemyip-wildcard
-    enabled: false
+    host: lmtu.freemyip.com
+    listener: freemyip-apex
+  - name: myaddr
+    host: lmtlmt.myaddr.io
+    listener: myaddr
 
 # Pod network: the Gateway's proxy reaches Homarr from here, so Homarr takes
 # the client address from its X-Forwarded-For header.
