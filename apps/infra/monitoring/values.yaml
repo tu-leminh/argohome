@@ -170,6 +170,11 @@ bcachefsExporter:
 # SMART data per disk (scraped by templates/scrapes.yaml). HDDs in standby
 # are not woken up (smartctl_powermode_check: standby).
 smartctl:
+  # v0.15.0 emits the SCSI verify-error counters it never registered, so a
+  # SAS disk makes every scrape fail (HTTP 500) and all disks lose their
+  # metrics. v0.14.0 predates them; move on once upstream fixes it.
+  image:
+    tag: v0.14.0
   resources:
     requests: { cpu: 5m, memory: 16Mi }
     limits: { memory: 64Mi }
