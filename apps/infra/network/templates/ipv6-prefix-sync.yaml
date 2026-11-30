@@ -96,7 +96,7 @@ spec:
                   # /proc/net/if_inet6 columns: address (32 hex digits),
                   # ifindex, prefix length, scope, flags, name. Scope 00 is
                   # global; ULAs (fc00::/7) are skipped.
-                  p=$(awk -v ifc="$IFACE" '$6 == ifc && $4 == "00" && $1 !~ /^f[cd]/ { print substr($1, 1, 16); exit }' /proc/net/if_inet6)
+                  p=$(awk -v ifc="$IFACE" '$6 ~ ifc && $4 == "00" && $1 !~ /^f[cd]/ { print substr($1, 1, 16); exit }' /proc/net/if_inet6)
                   if [ -z "$p" ]; then
                     echo "no global IPv6 on $IFACE; leaving the pool as it is"
                     exit 0

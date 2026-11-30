@@ -21,7 +21,8 @@ gateway:
   # (apps/infra/scripts). See tu-leminh/argohome#5.
   ipv6:
     enabled: true
-    interface: enp6s0
+    # Regex on the interface name (see the L2 policy in templates/lb-pool.yaml).
+    interface: "^enp[0-9]+s0$"
     schedule: "*/5 * * * *"
     image: alpine/k8s:1.36.6
   # Recent Cilium versions auto-create a GatewayClass named "cilium" when
