@@ -1,0 +1,34 @@
+# Homarr v2. Boards, apps and integrations live in its SQLite database
+# (/appdata, tier2 so the R2 backup covers it) and are edited in its web UI,
+# not here. It runs next to Homepage until the board is built.
+image:
+  repository: ghcr.io/homarr-labs/homarr
+  tag: v2.15.0
+
+service:
+  loadBalancerIP: 10.0.1.22
+
+persistence:
+  existingClaim: infra-homarr-config-pvc
+
+# The first visitor creates the admin account, so the public routes stay off
+# until that is done over the LAN (http://10.0.1.22).
+routes:
+  - name: duckdns
+    host: homarr.epricesx.duckdns.org
+    listener: duckdns-wildcard
+    enabled: false
+  - name: freemyip
+    host: homarr.lmtu.freemyip.com
+    listener: freemyip-wildcard
+    enabled: false
+
+# Pod network: the Gateway's proxy reaches Homarr from here, so Homarr takes
+# the client address from its X-Forwarded-For header.
+trustedProxies: "10.42.0.0/16,fd42:42::/48"
+
+resources:
+  requests:
+    memory: 256Mi
+  limits:
+    memory: 1Gi

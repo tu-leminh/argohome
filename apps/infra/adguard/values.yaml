@@ -1,7 +1,8 @@
-# AdGuard Home, LAN-only: DNS (53/UDP+TCP) and the admin UI share one
-# LoadBalancer IP from the Cilium pool. Deliberately no HTTPRoute and no
-# Tailscale Funnel ingress: a resolver and its admin UI must not be public
-# (see #18). IPv6 waits on #5.
+# AdGuard Home. DNS (53/UDP+TCP) and the admin UI share one LoadBalancer IP
+# from the Cilium pool for the LAN. Outside the LAN, the admin UI and
+# DNS-over-HTTPS (https://<host>/dns-query) are reachable through the Gateway
+# on the hostnames below; plain DNS on 53 is never forwarded from the WAN (an
+# open resolver gets abused for amplification attacks).
 image:
   repository: adguard/adguardhome
   tag: v0.107.80
@@ -11,6 +12,19 @@ service:
 
 persistence:
   existingClaim: infra-adguard-config-pvc
+
+routes:
+  - name: duckdns
+    host: adguard.epricesx.duckdns.org
+    listener: duckdns-wildcard
+  - name: freemyip
+    host: adguard.lmtu.freemyip.com
+    listener: freemyip-wildcard
+
+# Edits AdGuardHome.yaml for DNS-over-HTTPS behind the Gateway.
+yqImage: mikefarah/yq:4.45.1
+# Pod network, where the Gateway's proxy connects from.
+trustedProxies: ["10.42.0.0/16", "fd42:42::/48"]
 
 resources:
   requests:

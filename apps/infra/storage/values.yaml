@@ -85,6 +85,10 @@ mounts:
     namespace: infra
     path: /data/tier2/configs/adguard
     size: 1Gi
+  - name: infra-homarr-config
+    namespace: infra
+    path: /data/tier2/configs/homarr
+    size: 1Gi
   # Metrics (apps/infra/monitoring): expendable, so tier3 (1 replica) and
   # outside the R2 backup of tier1/tier2.
   # PV only: the VictoriaMetrics operator creates the PVC (vmsingle-vm) and
