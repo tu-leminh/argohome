@@ -49,7 +49,7 @@ DDNS, Tailscale and slskd apps can work.
 ### Access
 | Service | URL |
 |---|---|
-| Homepage | `https://epricesx.duckdns.org` |
+| Homarr | `https://epricesx.duckdns.org` |
 | Argo CD | `https://argo.epricesx.duckdns.org` |
 
 Argo CD password: `kubectl -n infra get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d`
@@ -69,7 +69,7 @@ Apps are deployed in sync waves:
 
 | Wave | Namespace | What |
 |---|---|---|
-| -5 | `infra` | Argo CD, Homepage |
+| -5 | `infra` | Argo CD |
 | -1 | `infra` | Network, Lego, OpenBao, Secrets, Storage, Scripts, Tailscale operator |
 | 5 | `media` | All media apps |
 
@@ -180,17 +180,16 @@ kubectl delete job lego-duckdns-manual -n infra
 | App | Description |
 |---|---|
 | Argo CD | GitOps controller |
-| Homepage | Dashboard |
 | Network | `CiliumLoadBalancerIPPool`/`CiliumL2AnnouncementPolicy` (replaces MetalLB) + Cilium `Gateway`/`GatewayClass`/redirect `HTTPRoute` (replaces Traefik) |
 | Lego | Daily CronJobs issuing ACME DNS-01 certs into `*-tls` Secrets (duckdns/freemyip/myaddr), consumed by the Gateway's listeners |
 | OpenBao | Secrets store (standalone, file-backed on `/data/tier1/openbao`); see `apps/infra/openbao/README.md` |
 | External Secrets | External Secrets Operator + `ClusterSecretStore` `openbao` (Kubernetes auth, role `eso-read`); syncs OpenBao KV into Secrets |
 | AdGuard | AdGuard Home DNS resolver on `10.0.1.20` (DNS 53/UDP+TCP, UI :80, first-run wizard :3000); admin UI and DNS-over-HTTPS (`/dns-query`) public at `adguard.<duckdns/freemyip>`, plain DNS LAN-only |
-| Homarr | Dashboard replacing Homepage (`10.0.1.22`); boards and integrations live in its database, edited in its UI. Public routes stay off until the admin account exists |
+| Homarr | Dashboard (`10.0.1.22`, and the apex DDNS hostnames); boards, apps and integrations live in its database, edited in its UI |
 | Secrets | `ExternalSecret`s that sync OpenBao `secret/homelab/*` into the DDNS and Tailscale Secrets (no values in git) |
 | Storage | PV/PVC definitions |
 | Scripts | CronJobs: DDNS updaters |
-| Monitoring | VictoriaMetrics k8s stack: metrics (30 d, on tier3), Grafana (`10.0.1.21`, `grafana.<duckdns/freemyip>`), alerts to ntfy.sh (topic in OpenBao `secret/homelab/ntfy`); live tiles on Homepage |
+| Monitoring | VictoriaMetrics k8s stack: metrics (30 d, on tier3), Grafana (`10.0.1.21`, `grafana.<duckdns/freemyip>`), alerts to ntfy.sh (topic in OpenBao `secret/homelab/ntfy`) |
 | Backup | Weekly encrypted offsite backup of `/data/tier1` + `/data/tier2` to Cloudflare R2, capped to the free tier; see `apps/infra/backup/README.md` |
 | Tailscale | Tailscale Kubernetes operator — private mesh `Ingress` support, plus the `homelab-exit` exit node (`Connector`; approve it once in the Tailscale admin console) |
 
@@ -214,7 +213,7 @@ kubectl delete job lego-duckdns-manual -n infra
 | SFTPGo | `drakkan/sftpgo` | 2022/8080 | NodePort 32022 / 30883 (webdav → LB 10.0.1.18 :80) |
 | Profilarr | `ghcr.io/dictionarry-hub/profilarr` ([quality profile manager](https://github.com/Dictionarry-Hub/profilarr)) | 6868 | 10.0.1.19 |
 
-Infra: Argo CD `10.0.1.3` (:80/443), Homepage `10.0.1.4` (:80), Gateway `10.0.1.2` (:80/443), SFTPGo webdav `10.0.1.18` (:80), AdGuard `10.0.1.20` (DNS :53, UI :80), Homarr `10.0.1.22` (:80).
+Infra: Argo CD `10.0.1.3` (:80/443), Gateway `10.0.1.2` (:80/443), SFTPGo webdav `10.0.1.18` (:80), AdGuard `10.0.1.20` (DNS :53, UI :80), Homarr `10.0.1.22` (:80).
 
 ## Removing an App
 
@@ -223,7 +222,7 @@ Infra: Argo CD `10.0.1.3` (:80/443), Homepage `10.0.1.4` (:80), Gateway `10.0.1.
 1. Delete `apps/<category>/<name>/`.
 2. Remove its PV/PVC entry from `apps/infra/storage/values.yaml`.
 3. If it has a Tailscale ingress, remove the entry from `apps/infra/tailscale/values.yaml`.
-4. If it appears in the Homepage dashboard, remove it from `apps/infra/homepage/values.yaml`.
+4. If it appears on the Homarr board, remove it in the Homarr UI.
 5. Validate, commit, and push:
    ```bash
    helm template apps/infra/storage
@@ -340,8 +339,3 @@ All 11 media charts share ~90% identical `deployment.yaml`, `_helpers.tpl`, and 
 
 **No CI validation**
 No `helm lint`, `helm template`, or manifest validation runs before changes merge. Errors are caught only after Argo CD attempts to sync. A pre-commit hook running `helm template apps/<category>/<app>` would catch most issues early.
-
-### Low
-
-**Homepage dashboard links are hardcoded**
-`apps/infra/homepage/values.yaml` hardcodes all service URLs. Adding a new app requires manually updating this config — it won't auto-discover new Argo CD applications.
