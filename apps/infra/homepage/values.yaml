@@ -265,6 +265,39 @@ config:
             namespace: media
             app: media-sftpgo
 
+    # Every disk present right now, one line each, from the SMART exporter's
+    # metrics: nothing to configure, a hot-swapped disk shows up or drops out
+    # within the exporter's rescan (10 min). The per-disk tiles in the Disks
+    # group (templates/_disks.tpl, by serial) carry the detail.
+    - All disks:
+        - Temperature:
+            icon: mdi-thermometer
+            href: https://grafana.epricesx.duckdns.org/d/bcachefs
+            description: °C
+            widget: &allDisks
+              type: customapi
+              url: http://vmsingle-vm.infra.svc:8428/api/v1/query?query=label_join%28smartctl_device_temperature%7Btemperature_type%3D%22current%22%7D%20%2A%20on%28device%29%20group_left%28model_name%2C%20serial_number%29%20smartctl_device%2C%20%22disk%22%2C%20%22%20%22%2C%20%22model_name%22%2C%20%22serial_number%22%29
+              refreshInterval: 300000
+              display: dynamic-list
+              mappings:
+                items: data.result
+                name: metric.disk
+                label: value.1
+        - Problems:
+            icon: mdi-alert-decagram
+            href: https://grafana.epricesx.duckdns.org/d/bcachefs
+            description: Bad sectors, media errors, grown defects, uncorrected
+            widget:
+              <<: *allDisks
+              url: http://vmsingle-vm.infra.svc:8428/api/v1/query?query=label_join%28sum%20by%20%28device%29%20%28label_replace%28smartctl_device_attribute%7Battribute_name%3D~%22Reallocated_Sector_Ct%7CCurrent_Pending_Sector%7COffline_Uncorrectable%7CReported_Uncorrect%22%2Cattribute_value_type%3D%22raw%22%7D%2C%20%22src%22%2C%20%22%241%22%2C%20%22attribute_name%22%2C%20%22%28.%2A%29%22%29%20or%20label_replace%28smartctl_device_media_errors%2C%20%22src%22%2C%20%22media%22%2C%20%22%22%2C%20%22%22%29%20or%20label_replace%28smartctl_scsi_grown_defect_list%2C%20%22src%22%2C%20%22grown%22%2C%20%22%22%2C%20%22%22%29%20or%20label_replace%28smartctl_read_total_uncorrected_errors%2C%20%22src%22%2C%20%22read_unc%22%2C%20%22%22%2C%20%22%22%29%20or%20label_replace%28smartctl_write_total_uncorrected_errors%2C%20%22src%22%2C%20%22write_unc%22%2C%20%22%22%2C%20%22%22%29%29%20%2A%20on%28device%29%20group_left%28model_name%2C%20serial_number%29%20smartctl_device%2C%20%22disk%22%2C%20%22%20%22%2C%20%22model_name%22%2C%20%22serial_number%22%29
+        - Power-on:
+            icon: mdi-clock-outline
+            href: https://grafana.epricesx.duckdns.org/d/bcachefs
+            description: Hours
+            widget:
+              <<: *allDisks
+              url: http://vmsingle-vm.infra.svc:8428/api/v1/query?query=label_join%28round%28smartctl_device_power_on_seconds%20%2F%203600%29%20%2A%20on%28device%29%20group_left%28model_name%2C%20serial_number%29%20smartctl_device%2C%20%22disk%22%2C%20%22%20%22%2C%20%22model_name%22%2C%20%22serial_number%22%29
+
     # Live tiles queried from VictoriaMetrics (apps/infra/monitoring); click
     # through to Grafana for history. The Disks group is appended from
     # templates/_disks.tpl.
@@ -421,6 +454,11 @@ config:
           icon: mdi-chart-box
           style: row
           columns: 4
+      - All disks:
+          tab: Hardware
+          icon: mdi-harddisk-plus
+          style: row
+          columns: 3
       - Disks:
           tab: Hardware
           icon: mdi-harddisk
