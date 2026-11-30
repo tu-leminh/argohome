@@ -1,10 +1,12 @@
 #!/bin/sh
-# Weekly offsite backup to Cloudflare R2, kept strictly inside the free tier.
+# Daily offsite backup to Cloudflare R2, kept strictly inside the free tier.
 # R2 bills overage with no hard cap of its own, so the guards live here:
-#   storage  one archive per run, at most $KEEP kept, and the bucket total must
-#            stay <= $HARD_CAP before the upload (else nothing is uploaded and
-#            the existing backups are kept) and after it (else the new archive
-#            is removed); above $WARN_AT the run fails so someone notices
+#   storage  one archive per run, at most $KEEP kept; before the upload the
+#            oldest are also dropped until the new archive fits under
+#            $HARD_CAP, always keeping one old archive (if even that doesn't
+#            fit, nothing is uploaded and the run fails); after the upload the
+#            real total is checked again (over the cap: the new archive is
+#            removed); above $WARN_AT it says so (BackupBucketNearCap alerts)
 #   Class A  (writes and lists, 1M/month free) one object per run in
 #            $CHUNK_MIB MiB multipart parts, a few lists, and a local monthly
 #            budget ($CLASS_A_BUDGET) that stops runs long before the limit;
@@ -69,20 +71,30 @@ done
 for m in $(echo "$listing" | cut -d' ' -f2 | grep '\.ok$'); do
   echo "$good" | grep -qw "${m%.ok}" || rclone deletefile "$remote/$m"
 done
-# Keep KEEP-1 old archives so that KEEP remain after this upload.
-n=$(echo "$good" | wc -w)
-drop=$((n - KEEP + 1))
-# shellcheck disable=SC2086 # $good is a word list
-for f in $(printf '%s\n' $good | head -n "$((drop > 0 ? drop : 0))"); do
+# Names sort by date, so the first in $good is the oldest.
+drop_oldest() {
+  # shellcheck disable=SC2086 # $good is a word list
+  f=$(printf '%s\n' $good | head -n 1)
   rclone deletefile "$remote/$f"; rclone deletefile "$remote/$f.ok"
   good=$(echo "$good" | sed "s/ $f//")
-done
-total=0
-for f in $good; do
-  total=$((total + $(echo "$listing" | grep " $f$" | cut -d' ' -f1)))
+  echo "removed old archive $f"
+}
+bucket_total() {
+  total=0
+  for f in $good; do
+    total=$((total + $(echo "$listing" | grep " $f$" | cut -d' ' -f1)))
+  done
+}
+# Keep KEEP-1 old archives so that KEEP remain after this upload, then drop
+# more of the oldest while the new archive wouldn't fit under the cap, down to
+# one: a good backup stays in the bucket while the new one uploads.
+while [ "$(echo "$good" | wc -w)" -gt $((KEEP - 1)) ]; do drop_oldest; done
+bucket_total
+while [ $((total + size)) -gt "$HARD_CAP" ] && [ "$(echo "$good" | wc -w)" -gt 1 ]; do
+  drop_oldest; bucket_total
 done
 if [ $((total + size)) -gt "$HARD_CAP" ]; then
-  echo "bucket would reach $((total + size)) bytes (> cap); not uploading" >&2; exit 1
+  echo "bucket would reach $((total + size)) bytes (> cap) even with one old archive; not uploading" >&2; exit 1
 fi
 
 # Multipart upload: create + complete + one op per part.
@@ -108,6 +120,9 @@ r2_backup_class_a_ops_month $used
 r2_backup_last_success_timestamp_seconds $(date +%s)
 " "$METRICS_URL" || echo "could not push metrics" >&2
 fi
+# Not a failure: the upload succeeded and the cap holds, and the pushed
+# r2_backup_bucket_bytes raises BackupBucketNearCap. Failing here would fire
+# BackupFailed every day once archives grow enough to be pruned by size.
 if [ "$now" -gt "$WARN_AT" ]; then
-  echo "WARNING: bucket at $now bytes, close to the free tier" >&2; exit 1
+  echo "WARNING: bucket at $now bytes, close to the free tier; fewer than $KEEP archives may fit" >&2
 fi
