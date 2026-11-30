@@ -19,6 +19,18 @@ spec:
         # catch-all and serve plaintext instead of redirecting.
         namespaces:
           from: Same
+    # DNS-over-TLS: passed through untouched and routed by SNI (TLSRoute);
+    # AdGuard's sidecar terminates TLS (apps/infra/adguard).
+    - name: dot
+      protocol: TLS
+      port: 853
+      tls:
+        mode: Passthrough
+      allowedRoutes:
+        namespaces:
+          from: All
+        kinds:
+          - kind: TLSRoute
     {{- range $name, $cert := .Values.certs }}
     {{- if $cert.wildcard }}
     - name: {{ $name }}-wildcard

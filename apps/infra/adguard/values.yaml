@@ -1,8 +1,9 @@
 # AdGuard Home. DNS (53/UDP+TCP) and the admin UI share one LoadBalancer IP
 # from the Cilium pool for the LAN. Outside the LAN, the admin UI and
 # DNS-over-HTTPS (https://<host>/dns-query) are reachable through the Gateway
-# on the hostnames below; plain DNS on 53 is never forwarded from the WAN (an
-# open resolver gets abused for amplification attacks).
+# on the hostnames under `routes`, DNS-over-TLS on the `dot` hostnames (port
+# 853), and plain DNS over the tailnet. Plain DNS on 53 is never forwarded
+# from the WAN (an open resolver gets abused for amplification attacks).
 image:
   repository: adguard/adguardhome
   tag: v0.107.80
@@ -20,6 +21,24 @@ routes:
   - name: freemyip
     host: adguard.lmtu.freemyip.com
     listener: freemyip-wildcard
+
+# DNS-over-TLS on the Gateway's port 853 (templates/dot.yaml). Each hostname
+# needs a cert whose secret is listed under certs; `match` is a regex on the
+# client's SNI.
+dot:
+  image: nginxinc/nginx-unprivileged:1.31.7-alpine
+  hostnames:
+    - dns.epricesx.duckdns.org
+    - dns.lmtu.freemyip.com
+    - dns.lmtlmt.myaddr.io
+  certs:
+    - { secret: duckdns-tls, match: '\.epricesx\.duckdns\.org$' }
+    - { secret: freemyip-tls, match: '\.lmtu\.freemyip\.com$' }
+    - { secret: dns-myaddr-tls, match: '^dns\.lmtlmt\.myaddr\.io$' }
+
+# Plain DNS on the tailnet (templates/tailscale.yaml).
+tailscale:
+  hostname: adguard-dns
 
 # Edits AdGuardHome.yaml for DNS-over-HTTPS behind the Gateway.
 yqImage: mikefarah/yq:4.45.1

@@ -1,0 +1,59 @@
+{{- with .Values.dot }}
+# DNS-over-TLS on the Gateway's port 853 (TLS passthrough). The nginx
+# sidecar picks the certificate for the client's SNI and forwards plain DNS
+# over TCP to AdGuard, which therefore logs these clients as 127.0.0.1.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: adguard-dot
+data:
+  nginx.conf: |
+    pid /tmp/nginx.pid;
+    events {}
+    stream {
+      map $ssl_server_name $cert {
+        {{- range .certs }}
+        ~{{ .match }} {{ .secret }};
+        {{- end }}
+        default {{ (first .certs).secret }};
+      }
+      server {
+        listen 8853 ssl;
+        listen [::]:8853 ssl;
+        # A variable path is read on every handshake, so renewed certs are
+        # picked up without a reload.
+        ssl_certificate /certs/$cert/tls.crt;
+        ssl_certificate_key /certs/$cert/tls.key;
+        ssl_protocols TLSv1.2 TLSv1.3;
+        proxy_pass 127.0.0.1:53;
+      }
+    }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: adguard-dot
+  labels:
+    app.kubernetes.io/name: adguard
+spec:
+  ports:
+    - { name: dot, port: 853, targetPort: dot, protocol: TCP }
+  selector:
+    app.kubernetes.io/name: adguard
+---
+apiVersion: gateway.networking.k8s.io/v1alpha2
+kind: TLSRoute
+metadata:
+  name: adguard-dot
+spec:
+  parentRefs:
+    - name: infra-gateway
+      namespace: infra
+      sectionName: dot
+  hostnames:
+    {{- toYaml .hostnames | nindent 4 }}
+  rules:
+    - backendRefs:
+        - name: adguard-dot
+          port: 853
+{{- end }}

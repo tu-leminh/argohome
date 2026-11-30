@@ -71,3 +71,15 @@ certificates:
     envFrom:
       - secretRef:
           name: myaddr-secret
+
+  # DNS-over-TLS on AdGuard (apps/infra/adguard); its own cert so adding it
+  # issues now instead of waiting for myaddr-tls to come due.
+  dns-myaddr:
+    provider: myaddr
+    domains:
+      - dns.lmtlmt.myaddr.io
+    certFileStem: dns.lmtlmt.myaddr.io
+    secretName: dns-myaddr-tls
+    envFrom:
+      - secretRef:
+          name: myaddr-secret

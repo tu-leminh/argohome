@@ -185,7 +185,7 @@ kubectl delete job lego-duckdns-manual -n infra
 | Lego | Daily CronJobs issuing ACME DNS-01 certs into `*-tls` Secrets (duckdns/freemyip/myaddr), consumed by the Gateway's listeners |
 | OpenBao | Secrets store (standalone, file-backed on `/data/tier1/openbao`); see `apps/infra/openbao/README.md` |
 | External Secrets | External Secrets Operator + `ClusterSecretStore` `openbao` (Kubernetes auth, role `eso-read`); syncs OpenBao KV into Secrets |
-| AdGuard | AdGuard Home DNS resolver on `10.0.1.20` (DNS 53/UDP+TCP, UI :80, first-run wizard :3000); admin UI and DNS-over-HTTPS (`/dns-query`) public at `adguard.<duckdns/freemyip>`, plain DNS LAN-only |
+| AdGuard | AdGuard Home DNS resolver on `10.0.1.20` (DNS 53/UDP+TCP, UI :80, first-run wizard :3000); admin UI and DNS-over-HTTPS (`/dns-query`) public at `adguard.<duckdns/freemyip>`, DNS-over-TLS at `dns.<duckdns/freemyip/myaddr>:853` (Gateway TLS passthrough to an nginx sidecar), plain DNS on the LAN and on the tailnet (`adguard-dns`) |
 | Secrets | `ExternalSecret`s that sync OpenBao `secret/homelab/*` into the DDNS and Tailscale Secrets (no values in git) |
 | Storage | PV/PVC definitions |
 | Scripts | CronJobs: DDNS updaters |
