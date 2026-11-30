@@ -1,0 +1,21 @@
+{{- with .Values.tailscale }}
+# Plain DNS on the tailnet (WireGuard already encrypts it). Set this device's
+# tailnet IP as the nameserver in the Tailscale admin console (DNS), with
+# "Override local DNS" so every tailnet device filters through AdGuard.
+apiVersion: v1
+kind: Service
+metadata:
+  name: adguard-tailscale
+  labels:
+    app.kubernetes.io/name: adguard
+  annotations:
+    tailscale.com/hostname: {{ .hostname | quote }}
+spec:
+  type: LoadBalancer
+  loadBalancerClass: tailscale
+  ports:
+    - { name: dns-udp, port: 53, targetPort: dns-udp, protocol: UDP }
+    - { name: dns-tcp, port: 53, targetPort: dns-tcp, protocol: TCP }
+  selector:
+    app.kubernetes.io/name: adguard
+{{- end }}

@@ -15,6 +15,8 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: adguard
+      annotations:
+        checksum/dot: {{ include (print $.Template.BasePath "/dot.yaml") . | sha256sum }}
     spec:
       # The app runs as root without CAP_DAC_OVERRIDE, so its config dir must be
       # owned by root (the hostPath may already exist owned by 1000).
@@ -34,6 +36,8 @@ spec:
         # logs the real client from X-Forwarded-For. Applied on every start
         # because AdGuard owns the file; skipped until the first-run wizard
         # has written it.
+        # The DoT sidecar connects from loopback for every client, so loopback is
+        # exempt from the per-client rate limit.
         - name: doh-behind-proxy
           image: {{ .Values.yqImage }}
           command:
@@ -44,7 +48,8 @@ spec:
               f=/config/conf/AdGuardHome.yaml
               [ -f "$f" ] || { echo "no config yet (first-run wizard pending)"; exit 0; }
               yq -i '.http.doh.insecure_enabled = true
-                | .dns.trusted_proxies = ((.dns.trusted_proxies // []) + {{ .Values.trustedProxies | toJson }} | unique)' "$f"
+                | .dns.trusted_proxies = ((.dns.trusted_proxies // []) + {{ .Values.trustedProxies | toJson }} | unique)
+                | .dns.ratelimit_whitelist = ((.dns.ratelimit_whitelist // []) + ["127.0.0.1", "::1"] | unique)' "$f"
           securityContext:
             runAsUser: 0
           volumeMounts:
@@ -76,7 +81,45 @@ spec:
             - name: config
               mountPath: /opt/adguardhome/conf
               subPath: conf
+        {{- with .Values.dot }}
+        # DNS-over-TLS terminator (templates/dot.yaml).
+        - name: dot
+          image: {{ .image }}
+          command: ["nginx", "-c", "/config/nginx.conf", "-g", "daemon off;"]
+          ports:
+            - { name: dot, containerPort: 8853, protocol: TCP }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+          volumeMounts:
+            - name: dot-config
+              mountPath: /config
+              readOnly: true
+            {{- range .certs }}
+            - name: {{ .secret }}
+              mountPath: /certs/{{ .secret }}
+              readOnly: true
+            {{- end }}
+        {{- end }}
       volumes:
         - name: config
           persistentVolumeClaim:
             claimName: {{ .Values.persistence.existingClaim }}
+        {{- with .Values.dot }}
+        - name: dot-config
+          configMap:
+            name: adguard-dot
+        {{- range .certs }}
+        - name: {{ .secret }}
+          secret:
+            secretName: {{ .secret }}
+            # dns-myaddr-tls only exists once lego has issued it.
+            optional: true
+        {{- end }}
+        {{- end }}
