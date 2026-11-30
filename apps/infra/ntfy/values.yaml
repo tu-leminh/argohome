@@ -1,0 +1,62 @@
+# ntfy: the homelab's notification feed. Login required everywhere; read it
+# in a browser (installable as a web app, with web push), on Homepage, or with
+# scripts/notifications.sh. Reachable on the LAN, through the Gateway on the
+# hostnames under `routes`, and on the tailnet (apps/infra/tailscale).
+#
+# Users, tokens and the web push key pair are not in git: Secret `ntfy-server`
+# (OpenBao secret/homelab/ntfy-server) supplies them as NTFY_* environment
+# variables, which ntfy merges over server.yml:
+#   mt         admin, for the web app (password: secret/homelab/ntfy-admin)
+#   publisher  write-only on every topic (token: secret/homelab/ntfy-publisher)
+#   reader     read-only on every topic (token: secret/homelab/ntfy-reader),
+#              for Homepage and agents
+# Topics: alerts (Alertmanager), backup (the R2 backup job).
+image:
+  repository: binwiederhier/ntfy
+  tag: v2.38.1
+
+service:
+  type: LoadBalancer
+  loadBalancerIP: 10.0.1.22
+  port: 80
+
+persistence:
+  existingClaim: infra-ntfy-config-pvc
+
+routes:
+  - { name: duckdns, host: ntfy.epricesx.duckdns.org, listener: duckdns-wildcard }
+  - { name: freemyip, host: ntfy.lmtu.freemyip.com, listener: freemyip-wildcard }
+
+# server.yml
+config:
+  base-url: https://ntfy.epricesx.duckdns.org
+  listen-http: ":8080"
+  cache-file: /var/lib/ntfy/cache.db
+  # A year of history, so the feed (and each topic's newest message on
+  # Homepage) survives quiet stretches. Text only; this stays small.
+  cache-duration: 8760h
+  attachment-cache-dir: /var/lib/ntfy/attachments
+  auth-file: /var/lib/ntfy/user.db
+  auth-default-access: deny-all
+  auth-access:
+    - "publisher:*:wo"
+    - "reader:*:ro"
+  enable-login: true
+  require-login: true
+  enable-signup: false
+  # The Gateway and the Tailscale proxy forward the client in X-Forwarded-For.
+  behind-proxy: true
+  proxy-trusted-hosts: "10.42.0.0/16,fd42:42::/48"
+  # In-cluster clients (Homepage, Alertmanager, the backup job) poll and
+  # publish from pod IPs; external visitors are identified by the header.
+  visitor-request-limit-exempt-hosts: "10.42.0.0/16,fd42:42::/48"
+  web-push-file: /var/lib/ntfy/webpush.db
+  web-push-email-address: mt.the.dev@gmail.com
+  # Dedicated port, kept off the LoadBalancer (Service ntfy-metrics).
+  metrics-listen-http: ":9090"
+
+resources:
+  requests:
+    memory: 32Mi
+  limits:
+    memory: 256Mi

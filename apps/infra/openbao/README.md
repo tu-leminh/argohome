@@ -59,6 +59,10 @@ effect.
 | `secret/homelab/tailscale` | `infra/tailscale-secret` | `apps/infra/secrets` |
 | `secret/homelab/slskd` | `media/media-slskd-secret` | `apps/media/slskd` |
 | `secret/homelab/homepage` | `infra/homepage-secret` | `apps/infra/secrets` |
+| `secret/homelab/ntfy-server` | `infra/ntfy-server` (`NTFY_AUTH_USERS`, `NTFY_AUTH_TOKENS`, `NTFY_WEB_PUSH_PUBLIC_KEY`, `NTFY_WEB_PUSH_PRIVATE_KEY`) | `apps/infra/secrets` |
+| `secret/homelab/ntfy-admin` | `infra/ntfy-admin` (`username`, `password` for the ntfy web app) | `apps/infra/secrets` |
+| `secret/homelab/ntfy-publisher` | `infra/ntfy-publisher` (`token`) | `apps/infra/secrets` |
+| `secret/homelab/ntfy-reader` | `infra/ntfy-reader` (`token`) | `apps/infra/secrets` |
 
 To add or rotate one, log in as `admin` (above) and
 `bao kv put -mount=secret homelab/<name> KEY=value ...` (or pipe JSON to `-`

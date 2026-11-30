@@ -1,0 +1,6 @@
+apiVersion: v2
+name: ntfy
+description: Self-hosted ntfy, the homelab's notification feed.
+type: application
+version: 1.0.0
+appVersion: "v2.38.1"

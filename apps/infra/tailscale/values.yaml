@@ -23,6 +23,11 @@ ingresses:
     serviceName: homepage
     port: 80
     host: homepage
+  - name: ntfy
+    namespace: infra
+    serviceName: ntfy
+    port: 80
+    host: ntfy
   - name: autobrr
     namespace: media
     serviceName: media-autobrr

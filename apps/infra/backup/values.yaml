@@ -42,3 +42,6 @@ recipients:
 # Results are pushed here after each successful run (apps/infra/monitoring);
 # empty disables it.
 metricsURL: http://vmsingle-vm.infra.svc:8428/api/v1/import/prometheus
+# Success notice to the self-hosted ntfy (apps/infra/ntfy); failures reach it
+# through the BackupFailed alert instead.
+ntfyURL: http://ntfy.infra.svc/backup

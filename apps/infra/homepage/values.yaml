@@ -154,6 +154,44 @@ config:
                 - { type: radarr, service_group: Media, service_name: Radarr }
                 - { type: lidarr, service_group: Media, service_name: Lidarr }
 
+    # What is firing now (Alertmanager), and each ntfy topic's newest message
+    # (apps/infra/ntfy, read with the reader token). ntfy times are Unix
+    # seconds; `scale` makes them milliseconds for relativeDate.
+    - Notifications:
+        - Firing:
+            icon: mdi-alert-circle
+            href: https://grafana.epricesx.duckdns.org/alerting/list
+            description: Active alerts
+            widget:
+              type: customapi
+              url: http://vmalertmanager-vm.infra.svc:9093/api/v2/alerts?active=true&silenced=false&inhibited=false&filter=alertname%21~%22Watchdog%7CInfoInhibitor%22&filter=severity%21%3D%22info%22
+              refreshInterval: 60000
+              display: dynamic-list
+              mappings:
+                name: labels.alertname
+                label: labels.severity
+                limit: 5
+        - Alerts:
+            icon: ntfy.png
+            href: https://ntfy.epricesx.duckdns.org/alerts
+            description: Latest alert notice
+            widget: &ntfyLatest
+              type: customapi
+              url: http://ntfy.infra.svc/alerts/json?poll=1&since=latest
+              headers:
+                Authorization: "Bearer {{HOMEPAGE_VAR_NTFY_TOKEN}}"
+              refreshInterval: 60000
+              mappings:
+                - { field: title, label: Last }
+                - { field: time, label: When, format: relativeDate, scale: 1000 }
+        - Backup:
+            icon: ntfy.png
+            href: https://ntfy.epricesx.duckdns.org/backup
+            description: Latest backup notice
+            widget:
+              <<: *ntfyLatest
+              url: http://ntfy.infra.svc/backup/json?poll=1&since=latest
+
     # Plain links with a pod status dot. Jellyfin, autobrr and Argo CD can get
     # widgets once they have API keys (types jellyfin, autobrr, argocd; keys
     # HOMEPAGE_VAR_{JELLYFIN,AUTOBRR,ARGOCD}_KEY in OpenBao); AdGuard
@@ -368,6 +406,11 @@ config:
       - Upcoming:
           tab: Apps
           icon: mdi-calendar-clock
+      - Notifications:
+          tab: Apps
+          icon: mdi-bell
+          style: row
+          columns: 3
       - Apps:
           tab: Apps
           icon: mdi-apps

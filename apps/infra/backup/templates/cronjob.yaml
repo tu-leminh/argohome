@@ -16,6 +16,10 @@ containers:
       privileged: true
     env:
       - { name: HOST_ROOT, value: {{ .root.Values.hostRoot | quote }} }
+      - { name: NTFY_URL, value: {{ .root.Values.ntfyURL | quote }} }
+      - name: NTFY_TOKEN
+        valueFrom:
+          secretKeyRef: { name: ntfy-publisher, key: token, optional: true }
       - { name: PATHS, value: {{ join " " .root.Values.paths | quote }} }
       - { name: EXCLUDE, value: {{ join " " (.root.Values.exclude | default list) | quote }} }
       - { name: KEEP, value: {{ .root.Values.keep | quote }} }

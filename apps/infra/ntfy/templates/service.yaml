@@ -1,0 +1,67 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: ntfy
+  labels:
+    app.kubernetes.io/name: ntfy
+spec:
+  type: {{ .Values.service.type }}
+  ipFamilyPolicy: PreferDualStack
+  loadBalancerIP: {{ .Values.service.loadBalancerIP }}
+  ports:
+    - { name: http, port: {{ .Values.service.port }}, targetPort: http, protocol: TCP }
+  selector:
+    app.kubernetes.io/name: ntfy
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ntfy-metrics
+  labels:
+    app.kubernetes.io/name: ntfy
+    app.kubernetes.io/component: metrics
+spec:
+  ports:
+    - { name: metrics, port: 9090, targetPort: metrics, protocol: TCP }
+  selector:
+    app.kubernetes.io/name: ntfy
+---
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMServiceScrape
+metadata:
+  name: ntfy
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: ntfy
+      app.kubernetes.io/component: metrics
+  endpoints:
+    - port: metrics
+{{- range .Values.routes }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: ntfy-{{ .name }}
+spec:
+  parentRefs:
+    - name: infra-gateway
+      namespace: infra
+      group: gateway.networking.k8s.io
+      kind: Gateway
+      # Bind only HTTPS; infra routes otherwise also attach to plaintext HTTP.
+      sectionName: {{ .listener }}
+  hostnames:
+    - {{ .host | quote }}
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: ntfy
+          port: {{ $.Values.service.port }}
+          group: ""
+          kind: Service
+          weight: 1
+{{- end }}
