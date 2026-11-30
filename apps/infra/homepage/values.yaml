@@ -55,7 +55,7 @@ config:
               type: seerr
               url: http://media-seerr.media.svc
               key: "{{HOMEPAGE_VAR_SEERR_KEY}}"
-              fields: ["pending", "approved", "processing", "available"]
+              fields: ["pending", "processing", "available"]
         - Sonarr:
             icon: sonarr.png
             href: https://sonarr.lmtlmt.myaddr.io
