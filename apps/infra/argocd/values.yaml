@@ -7,6 +7,11 @@ argo-cd:
     cm:
       url: "" # Explicitly empty to support multi-domain access
       exec.enabled: "true"
+      # Read-only API account for the Homepage widget (token in OpenBao
+      # secret/homelab/homepage).
+      accounts.homepage: apiKey
+    rbac:
+      policy.csv: "g, homepage, role:readonly"
     params:
       # The real switch for plaintext mode (read via ARGOCD_SERVER_INSECURE
       # from the argocd-cmd-params-cm ConfigMap) - server.insecure directly

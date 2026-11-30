@@ -1,5 +1,5 @@
 # Grafana at grafana.<duckdns|freemyip> (wildcard certs) and on the LAN at
-# http://10.0.1.21.
+# http://10.0.1.21. Homepage shows live tiles from VictoriaMetrics.
 ingressTargets:
   duckdns:
     host: grafana.epricesx.duckdns.org

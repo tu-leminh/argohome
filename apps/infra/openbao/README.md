@@ -58,6 +58,7 @@ effect.
 | `secret/homelab/myaddr` | `infra/myaddr-secret` | `apps/infra/secrets` |
 | `secret/homelab/tailscale` | `infra/tailscale-secret` | `apps/infra/secrets` |
 | `secret/homelab/slskd` | `media/media-slskd-secret` | `apps/media/slskd` |
+| `secret/homelab/homepage` | `infra/homepage-secret` | `apps/infra/secrets` |
 
 To add or rotate one, log in as `admin` (above) and
 `bao kv put -mount=secret homelab/<name> KEY=value ...` (or pipe JSON to `-`
