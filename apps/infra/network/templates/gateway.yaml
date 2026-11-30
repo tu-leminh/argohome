@@ -21,6 +21,10 @@ spec:
           from: Same
     # DNS-over-TLS: passed through untouched and routed by SNI (TLSRoute);
     # AdGuard's sidecar terminates TLS (apps/infra/adguard).
+    # No allowedRoutes.kinds: Cilium 1.19 then rejects every route that has no
+    # sectionName (it skips unrestricted listeners instead of counting them as
+    # allowing it), which took down all the media apps' HTTPRoutes. A TLS
+    # listener only takes TLSRoutes anyway.
     - name: dot
       protocol: TLS
       port: 853
@@ -29,9 +33,6 @@ spec:
       allowedRoutes:
         namespaces:
           from: All
-        kinds:
-          - group: gateway.networking.k8s.io
-            kind: TLSRoute
     {{- range $name, $cert := .Values.certs }}
     {{- if $cert.wildcard }}
     - name: {{ $name }}-wildcard
