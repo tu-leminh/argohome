@@ -28,7 +28,10 @@ kind: CiliumL2AnnouncementPolicy
 metadata:
   name: home-l2
 spec:
+  # The onboard NIC by name pattern, not one name: its enpXs0 name follows
+  # the PCI slot and shifted (enp6s0 -> enp7s0) when an HBA was added, which
+  # silently stopped every LB IP from answering ARP. Excludes the WiFi (wlp*).
   interfaces:
-    - "^enp6s0$"
+    - "^enp[0-9]+s0$"
   externalIPs: true
   loadBalancerIPs: true
