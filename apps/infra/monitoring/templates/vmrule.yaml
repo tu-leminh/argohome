@@ -127,6 +127,19 @@ spec:
           labels: { severity: critical }
           annotations:
             summary: "{{ "{{" }} $labels.device {{ "}}" }}: NVMe critical warning {{ "{{" }} $value {{ "}}" }}"
+        # SAS disks report a grown defect list and error counter logs instead
+        # of ATA attributes. Like SmartBadSectors, any non-zero value fires
+        # until the disk is replaced (corrected errors are normal and ignored).
+        - alert: SmartScsiGrownDefects
+          expr: smartctl_scsi_grown_defect_list > 0
+          labels: { severity: warning }
+          annotations:
+            summary: "{{ "{{" }} $labels.device {{ "}}" }}: {{ "{{" }} $value {{ "}}" }} grown defects (SAS)"
+        - alert: SmartScsiUncorrectedErrors
+          expr: smartctl_read_total_uncorrected_errors > 0 or smartctl_write_total_uncorrected_errors > 0
+          labels: { severity: warning }
+          annotations:
+            summary: "{{ "{{" }} $labels.device {{ "}}" }}: uncorrected {{ "{{" }} $labels.__name__ {{ "}}" }} = {{ "{{" }} $value {{ "}}" }} (SAS)"
         - alert: SmartMediaErrors
           expr: increase(smartctl_device_media_errors[1d]) > 0
           labels: { severity: warning }
