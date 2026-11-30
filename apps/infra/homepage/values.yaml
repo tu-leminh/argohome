@@ -48,14 +48,8 @@ config:
             description: Media server
             namespace: media
             app: media-jellyfin
-            widget:
-              type: jellyfin
-              url: http://media-jellyfin.media.svc
-              key: "{{HOMEPAGE_VAR_JELLYFIN_KEY}}"
-              version: 2
-              enableBlocks: true
-              enableNowPlaying: true
-              showEpisodeNumber: true
+            # Widget (now playing, library counts) once Jellyfin has an API key:
+            # type jellyfin, version 2, key {{HOMEPAGE_VAR_JELLYFIN_KEY}}.
         - Seerr:
             icon: overseerr.png
             href: https://seerr.lmtlmt.myaddr.io
@@ -183,10 +177,8 @@ config:
             description: Torrent automation
             namespace: media
             app: media-autobrr
-            widget:
-              type: autobrr
-              url: http://media-autobrr.media.svc
-              key: "{{HOMEPAGE_VAR_AUTOBRR_KEY}}"
+            # Widget once autobrr has an API key: type autobrr,
+            # key {{HOMEPAGE_VAR_AUTOBRR_KEY}}.
         - Qui:
             icon: autobrr.png
             href: https://qui.lmtlmt.myaddr.io
@@ -213,11 +205,9 @@ config:
             description: GitOps
             namespace: infra
             app: argocd-server
-            widget:
-              type: argocd
-              url: http://infra-argocd-server.infra.svc
-              key: "{{HOMEPAGE_VAR_ARGOCD_KEY}}"
-              fields: ["apps", "synced", "outOfSync", "degraded"]
+            # Widget once the read-only `homepage` account has a token (generate
+            # it in Argo CD under Settings > Accounts): type argocd,
+            # key {{HOMEPAGE_VAR_ARGOCD_KEY}}.
         - Grafana:
             icon: grafana.png
             href: https://grafana.epricesx.duckdns.org
@@ -354,6 +344,8 @@ config:
   # Pods and nodes for the kubernetes widget and per-service status.
   kubernetes:
     mode: cluster
+    # No service discovery from routes; services are listed above.
+    ingress: false
 
   settings:
     title: Home Lab
