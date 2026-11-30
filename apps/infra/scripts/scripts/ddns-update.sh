@@ -23,8 +23,11 @@ call() {
 
 case "$PROVIDER" in
   duckdns)
-    # One call sets both; an empty ip= means "use the caller's IPv4".
-    call GET "https://www.duckdns.org/update?domains=$DOMAIN&token=$TOKEN&ip=${IPV6:+&ipv6=$IPV6}" OK ;;
+    # An empty ip= means "use the caller's IPv4", but only when the call has
+    # no ipv6=: combined, duckdns answers OK and leaves the A record as it
+    # was. So the two records get separate calls.
+    call GET "https://www.duckdns.org/update?domains=$DOMAIN&token=$TOKEN&ip=" OK
+    [ -z "$IPV6" ] || call GET "https://www.duckdns.org/update?domains=$DOMAIN&token=$TOKEN&ipv6=$IPV6" OK ;;
   freemyip)
     call GET "https://freemyip.com/update?token=$TOKEN&domain=$DOMAIN" ""
     [ -z "$IPV6" ] || call GET "https://freemyip.com/update?token=$TOKEN&domain=$DOMAIN&myip=$IPV6" "" ;;
