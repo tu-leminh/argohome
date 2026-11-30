@@ -28,7 +28,8 @@ spec:
           volumeMounts:
             - name: config
               mountPath: /config
-        # Serve DNS-over-HTTPS as plain HTTP on the UI port (/dns-query): the
+        # Serve DNS-over-HTTPS as plain HTTP on the UI port (/dns-query; schema
+        # 34 key http.doh.insecure_enabled, formerly tls.allow_unencrypted_doh): the
         # Gateway terminates TLS. Trust the pod network as proxies so AdGuard
         # logs the real client from X-Forwarded-For. Applied on every start
         # because AdGuard owns the file; skipped until the first-run wizard
@@ -42,7 +43,7 @@ spec:
               set -e
               f=/config/conf/AdGuardHome.yaml
               [ -f "$f" ] || { echo "no config yet (first-run wizard pending)"; exit 0; }
-              yq -i '.tls.allow_unencrypted_doh = true
+              yq -i '.http.doh.insecure_enabled = true
                 | .dns.trusted_proxies = ((.dns.trusted_proxies // []) + {{ .Values.trustedProxies | toJson }} | unique)' "$f"
           securityContext:
             runAsUser: 0
