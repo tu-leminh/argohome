@@ -108,6 +108,25 @@ spec:
           labels: { severity: warning }
           annotations:
             summary: "{{ "{{" }} $labels.device {{ "}}" }}: {{ "{{" }} $labels.attribute_name {{ "}}" }} increased in the last day (disk wearing out)"
+        - alert: SmartBadSectors
+          # Any non-zero count, also on a disk that arrived that way
+          # (SmartSectorsGrowing only sees increases). Keeps firing until the
+          # disk is replaced; silence it if a stable count is acceptable.
+          expr: smartctl_device_attribute{attribute_name=~"Reallocated_Sector_Ct|Current_Pending_Sector|Offline_Uncorrectable|Reported_Uncorrect", attribute_value_type="raw"} > 0
+          labels: { severity: warning }
+          annotations:
+            summary: "{{ "{{" }} $labels.device {{ "}}" }}: {{ "{{" }} $labels.attribute_name {{ "}}" }} is {{ "{{" }} $value {{ "}}" }}"
+        - alert: SmartNvmeMediaErrorsPresent
+          expr: smartctl_device_media_errors > 0
+          labels: { severity: warning }
+          annotations:
+            summary: "{{ "{{" }} $labels.device {{ "}}" }}: {{ "{{" }} $value {{ "}}" }} NVMe media errors"
+        - alert: SmartNvmeCriticalWarning
+          # Bit field: spare low, temperature, reliability degraded, read-only.
+          expr: smartctl_device_critical_warning > 0
+          labels: { severity: critical }
+          annotations:
+            summary: "{{ "{{" }} $labels.device {{ "}}" }}: NVMe critical warning {{ "{{" }} $value {{ "}}" }}"
         - alert: SmartMediaErrors
           expr: increase(smartctl_device_media_errors[1d]) > 0
           labels: { severity: warning }

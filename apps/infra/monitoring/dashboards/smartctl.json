@@ -1379,6 +1379,94 @@
       ],
       "title": "Wear Leveling Over Time",
       "type": "timeseries"
+    },
+    {
+      "type": "table",
+      "title": "Disk health (bad sectors, NVMe errors)",
+      "description": "Any non-zero value raises an alert (SmartBadSectors, SmartNvmeMediaErrorsPresent, SmartNvmeCriticalWarning).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "VictoriaMetrics"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 100
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "VictoriaMetrics"
+          },
+          "editorMode": "code",
+          "expr": "(smartctl_device_attribute{instance=~\"$node\", device=~\"$disk\", attribute_name=~\"Reallocated_Sector_Ct|Current_Pending_Sector|Offline_Uncorrectable|Reported_Uncorrect\", attribute_value_type=\"raw\"} or label_replace(smartctl_device_media_errors{instance=~\"$node\", device=~\"$disk\"}, \"attribute_name\", \"Media_Errors\", \"\", \"\") or label_replace(smartctl_device_critical_warning{instance=~\"$node\", device=~\"$disk\"}, \"attribute_name\", \"Critical_Warning\", \"\", \"\")) * on(instance, device) group_left(model_name, serial_number) smartctl_device",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "A"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "columnField": "attribute_name",
+            "rowField": "device",
+            "valueField": "Value",
+            "emptyValue": "null"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "—",
+          "custom": {
+            "align": "center",
+            "cellOptions": {
+              "type": "color-background",
+              "mode": "basic"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "device\\attribute_name"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Disk"
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true
+      }
     }
   ],
   "refresh": "1m",

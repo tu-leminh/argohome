@@ -26,30 +26,25 @@ ingressTargets:
 # activity (templates/_disks.tpl). Keep in sync with the nix flake's
 # storage.nix. kind: hdd or ssd. HDDs report no endurance figure, so their
 # wear is head load/unload cycles against the datasheet rating
-# (ratedLoadCycles; 600k for both 2.5" drives here).
+# (ratedLoadCycles; 600k for both 2.5" drives here). nvme: true switches the
+# health row to NVMe fields.
 disks:
   - { name: hdd0 · HGST 1TB, description: HDD · hdd.hdd0, serial: JR1000D318DL7E, kind: hdd, ratedLoadCycles: 600000 }
   - { name: hdd1 · WD 500GB, description: HDD · hdd.hdd1, serial: WD-WX81AB48A024, kind: hdd, ratedLoadCycles: 600000 }
-  - { name: nvme0 · Crucial P3 2TB, description: NVMe · ssd.nvme0, serial: 2350E88850A3, kind: ssd }
-  - { name: nvme1 · Samsung 128GB, description: NVMe · ssd.nvme1, serial: S347NY0HB00581, kind: ssd }
+  - { name: nvme0 · Crucial P3 2TB, description: NVMe · ssd.nvme0, serial: 2350E88850A3, kind: ssd, nvme: true }
+  - { name: nvme1 · Samsung 128GB, description: NVMe · ssd.nvme1, serial: S347NY0HB00581, kind: ssd, nvme: true }
   - { name: ssd0 · WD Blue 500GB, description: SATA SSD · ssd.ssd0, serial: 2013BV468107, kind: ssd }
 
 
 # Homepage configuration. Widgets talk to the apps over cluster DNS. API keys
 # come from env vars HOMEPAGE_VAR_*: Secret `homepage-secret` (OpenBao
-# `secret/homelab/homepage`, apps/infra/secrets) plus Grafana's admin login.
+# `secret/homelab/homepage`, apps/infra/secrets).
 # `namespace` + `app` on a service shows its pod status, CPU and memory.
 config:
   services:
+    # Integration widgets show counters only: their list options (queues,
+    # torrents) grow the tiles to hundreds of lines.
     - Media:
-        - Jellyfin:
-            icon: jellyfin.png
-            href: https://jellyfin.lmtlmt.myaddr.io
-            description: Media server
-            namespace: media
-            app: media-jellyfin
-            # Widget (now playing, library counts) once Jellyfin has an API key:
-            # type jellyfin, version 2, key {{HOMEPAGE_VAR_JELLYFIN_KEY}}.
         - Seerr:
             icon: overseerr.png
             href: https://seerr.lmtlmt.myaddr.io
@@ -61,22 +56,6 @@ config:
               url: http://media-seerr.media.svc
               key: "{{HOMEPAGE_VAR_SEERR_KEY}}"
               fields: ["pending", "approved", "processing", "available"]
-
-    - Upcoming:
-        - Calendar:
-            widget:
-              type: calendar
-              view: agenda
-              maxEvents: 12
-              previousDays: 1
-              showTime: true
-              timezone: Asia/Ho_Chi_Minh
-              integrations:
-                - { type: sonarr, service_group: Library, service_name: Sonarr }
-                - { type: radarr, service_group: Library, service_name: Radarr }
-                - { type: lidarr, service_group: Library, service_name: Lidarr }
-
-    - Library:
         - Sonarr:
             icon: sonarr.png
             href: https://sonarr.lmtlmt.myaddr.io
@@ -87,7 +66,6 @@ config:
               type: sonarr
               url: http://media-sonarr.media.svc
               key: "{{HOMEPAGE_VAR_SONARR_KEY}}"
-              enableQueue: true
         - Radarr:
             icon: radarr.png
             href: https://radarr.lmtlmt.myaddr.io
@@ -98,7 +76,7 @@ config:
               type: radarr
               url: http://media-radarr.media.svc
               key: "{{HOMEPAGE_VAR_RADARR_KEY}}"
-              enableQueue: true
+              fields: ["wanted", "missing", "queued"]
         - Lidarr:
             icon: lidarr.png
             href: https://lidarr.lmtlmt.myaddr.io
@@ -119,23 +97,6 @@ config:
               type: bazarr
               url: http://media-bazarr.media.svc
               key: "{{HOMEPAGE_VAR_BAZARR_KEY}}"
-        - Prowlarr:
-            icon: prowlarr.png
-            href: https://prowlarr.lmtlmt.myaddr.io
-            description: Indexers
-            namespace: media
-            app: media-prowlarr
-            widget:
-              type: prowlarr
-              url: http://media-prowlarr.media.svc
-              key: "{{HOMEPAGE_VAR_PROWLARR_KEY}}"
-              fields: ["numberOfGrabs", "numberOfQueries", "numberOfFailGrabs", "numberOfFailQueries"]
-        - Profilarr:
-            icon: profilarr.png
-            href: https://profilarr.lmtlmt.myaddr.io
-            description: Quality profiles
-            namespace: media
-            app: media-profilarr
 
     - Downloads:
         - Q1:
@@ -148,7 +109,6 @@ config:
               type: qbittorrent
               url: http://media-q1.media.svc
               key: "{{HOMEPAGE_VAR_Q1_KEY}}"
-              enableLeechProgress: true
         - Q2:
             icon: qbittorrent.png
             href: https://q2.lmtlmt.myaddr.io
@@ -159,7 +119,6 @@ config:
               type: qbittorrent
               url: http://media-q2.media.svc
               key: "{{HOMEPAGE_VAR_Q2_KEY}}"
-              enableLeechProgress: true
         - Q3:
             icon: qbittorrent.png
             href: https://q3.lmtlmt.myaddr.io
@@ -170,15 +129,48 @@ config:
               type: qbittorrent
               url: http://media-q3.media.svc
               key: "{{HOMEPAGE_VAR_Q3_KEY}}"
-              enableLeechProgress: true
+        - Prowlarr:
+            icon: prowlarr.png
+            href: https://prowlarr.lmtlmt.myaddr.io
+            description: Indexers
+            namespace: media
+            app: media-prowlarr
+            widget:
+              type: prowlarr
+              url: http://media-prowlarr.media.svc
+              key: "{{HOMEPAGE_VAR_PROWLARR_KEY}}"
+              fields: ["numberOfGrabs", "numberOfQueries", "numberOfFailGrabs"]
+
+    - Upcoming:
+        - Calendar:
+            widget:
+              type: calendar
+              view: agenda
+              maxEvents: 8
+              showTime: true
+              timezone: Asia/Ho_Chi_Minh
+              integrations:
+                - { type: sonarr, service_group: Media, service_name: Sonarr }
+                - { type: radarr, service_group: Media, service_name: Radarr }
+                - { type: lidarr, service_group: Media, service_name: Lidarr }
+
+    # Plain links with a pod status dot. Jellyfin, autobrr and Argo CD can get
+    # widgets once they have API keys (types jellyfin, autobrr, argocd; keys
+    # HOMEPAGE_VAR_{JELLYFIN,AUTOBRR,ARGOCD}_KEY in OpenBao); AdGuard
+    # (type adguard) once its setup wizard has run.
+    - Apps:
+        - Jellyfin:
+            icon: jellyfin.png
+            href: https://jellyfin.lmtlmt.myaddr.io
+            description: Media server
+            namespace: media
+            app: media-jellyfin
         - Autobrr:
             icon: autobrr.png
             href: https://autobrr.lmtlmt.myaddr.io
             description: Torrent automation
             namespace: media
             app: media-autobrr
-            # Widget once autobrr has an API key: type autobrr,
-            # key {{HOMEPAGE_VAR_AUTOBRR_KEY}}.
         - Qui:
             icon: autobrr.png
             href: https://qui.lmtlmt.myaddr.io
@@ -191,36 +183,30 @@ config:
             description: Soulseek
             namespace: media
             app: media-slskd
+        - Profilarr:
+            icon: profilarr.png
+            href: https://profilarr.lmtlmt.myaddr.io
+            description: Quality profiles
+            namespace: media
+            app: media-profilarr
         - Upbrr:
             icon: autobrr.png
             href: https://upbrr.epricesx.duckdns.org
             description: Upload prep
             namespace: media
             app: media-upbrr
-
-    - Infrastructure:
         - Argo CD:
             icon: argo-cd.png
             href: https://argo.lmtlmt.myaddr.io
             description: GitOps
             namespace: infra
             app: argocd-server
-            # Widget once the read-only `homepage` account has a token (generate
-            # it in Argo CD under Settings > Accounts): type argocd,
-            # key {{HOMEPAGE_VAR_ARGOCD_KEY}}.
         - Grafana:
             icon: grafana.png
             href: https://grafana.epricesx.duckdns.org
             description: Metrics and alerts
             namespace: infra
             app: grafana
-            widget:
-              type: grafana
-              version: 2
-              url: http://grafana.infra.svc
-              username: "{{HOMEPAGE_VAR_GRAFANA_USER}}"
-              password: "{{HOMEPAGE_VAR_GRAFANA_PASSWORD}}"
-        # Widget (queries, blocked, latency) once the setup wizard has run.
         - AdGuard:
             icon: adguard-home.png
             href: https://adguard.epricesx.duckdns.org
@@ -366,38 +352,34 @@ config:
       blur: sm
       brightness: 75
       opacity: 60
-    # Groups in this order, on two tabs (open one directly with #hardware).
+    # A list, not a map: Helm's toYaml sorts map keys, and Homepage orders
+    # tabs and groups by this order (open a tab directly with #hardware).
     layout:
-      Media:
-        tab: Apps
-        icon: mdi-play-box-multiple
-        style: row
-        columns: 2
-      Upcoming:
-        tab: Apps
-        icon: mdi-calendar-clock
-      Library:
-        tab: Apps
-        icon: mdi-bookshelf
-        style: row
-        columns: 3
-      Downloads:
-        tab: Apps
-        icon: mdi-download-network
-        style: row
-        columns: 4
-      Infrastructure:
-        tab: Apps
-        icon: mdi-server-network
-        style: row
-        columns: 5
-      Monitoring:
-        tab: Hardware
-        icon: mdi-chart-box
-        style: row
-        columns: 4
-      Disks:
-        tab: Hardware
-        icon: mdi-harddisk
-        style: row
-        columns: 5
+      - Media:
+          tab: Apps
+          icon: mdi-play-box-multiple
+          style: row
+          columns: 5
+      - Downloads:
+          tab: Apps
+          icon: mdi-download-network
+          style: row
+          columns: 4
+      - Upcoming:
+          tab: Apps
+          icon: mdi-calendar-clock
+      - Apps:
+          tab: Apps
+          icon: mdi-apps
+          style: row
+          columns: 6
+      - Monitoring:
+          tab: Hardware
+          icon: mdi-chart-box
+          style: row
+          columns: 4
+      - Disks:
+          tab: Hardware
+          icon: mdi-harddisk
+          style: row
+          columns: 5
