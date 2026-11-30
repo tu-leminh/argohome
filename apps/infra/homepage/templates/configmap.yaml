@@ -12,6 +12,8 @@ data:
   services.yaml: |
     {{- $disks := dict "Disks" (include "homepage.diskTiles" . | fromYamlArray) }}
     {{- toYaml (append .Values.config.services $disks) | nindent 4 }}
+  # Empty, or Homepage writes its sample bookmarks (GitHub, Reddit, YouTube).
+  bookmarks.yaml: "[]"
   widgets.yaml: |
     {{- toYaml .Values.config.widgets | nindent 4 }}
   settings.yaml: |

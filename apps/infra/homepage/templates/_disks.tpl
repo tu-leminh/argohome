@@ -3,7 +3,7 @@ One Homepage tile per pool disk (.Values.disks), matched by serial since
 device names can change between boots. The metrics come from the nix flake's
 smart-selftest-metrics timer (smart_selftest_*, smart_disk_*) and
 smartctl_exporter (temperature). A prometheusmetric widget shows at most four
-metrics, so each tile has two widgets, the same eight slots on every disk:
+metrics, so each tile has three widgets, the same slots on every disk:
 
   Short test, Long test  power-on time since the newest completed self-test
   Failed                 how many of those two failed
@@ -13,6 +13,8 @@ metrics, so each tile has two widgets, the same eight slots on every disk:
   Power-on               lifetime power-on time
   HDD: Spin-ups 24h, Head parks 24h
   SSD: Written 24h, Read 24h
+  Health (third widget): Reallocated, Pending, Uncorrectable sectors; on
+  NVMe (.nvme) media errors, critical warning, available spare
 */}}
 {{- define "homepage.diskMetric" -}}
 type: prometheusmetric
@@ -68,6 +70,25 @@ refreshInterval: 300000
           - label: Read 24h
             query: max(increase(smart_disk_read_bytes{ {{- $sel }}}[24h]))
             format: { type: bytes }
+          {{- end }}
+      - {{- include "homepage.diskMetric" . | nindent 8 }}
+        metrics:
+          {{- if .nvme }}
+          - label: Media errors
+            query: max(smartctl_device_media_errors * on(device) group_left smartctl_device{ {{- $sel }}})
+            format: { type: number }
+          - label: Critical warn
+            query: max(smartctl_device_critical_warning * on(device) group_left smartctl_device{ {{- $sel }}})
+            format: { type: number }
+          - label: Spare
+            query: max(smartctl_device_available_spare * on(device) group_left smartctl_device{ {{- $sel }}})
+            format: { type: percent, options: { maximumFractionDigits: 0 } }
+          {{- else }}
+          {{- range list (list "Reallocated" "Reallocated_Sector_Ct") (list "Pending" "Current_Pending_Sector") (list "Uncorrectable" "Offline_Uncorrectable|Reported_Uncorrect") }}
+          - label: {{ index . 0 }}
+            query: max(smartctl_device_attribute{attribute_name=~"{{ index . 1 }}",attribute_value_type="raw"} * on(device) group_left smartctl_device{ {{- $sel }}})
+            format: { type: number }
+          {{- end }}
           {{- end }}
 {{- end }}
 {{- end }}

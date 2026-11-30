@@ -36,12 +36,8 @@ spec:
               # Every Host header it is reached by: DDNS names, the LAN IP and the
               # Tailscale ingress (which sends the port).
               value: "lmtlmt.myaddr.io,epricesx.duckdns.org,lmtu.freemyip.com,homepage.platy-python.ts.net,homepage.platy-python.ts.net:443,10.0.1.4"
-            # Widget credentials, read at start: restart the pod after changing
-            # them in OpenBao.
-            - name: HOMEPAGE_VAR_GRAFANA_USER
-              valueFrom: { secretKeyRef: { name: grafana-admin, key: admin-user } }
-            - name: HOMEPAGE_VAR_GRAFANA_PASSWORD
-              valueFrom: { secretKeyRef: { name: grafana-admin, key: admin-password } }
+          # Widget API keys, read at start: restart the pod after changing them
+          # in OpenBao.
           envFrom:
             - secretRef:
                 name: homepage-secret
@@ -62,6 +58,10 @@ spec:
             - name: config
               mountPath: /app/config/kubernetes.yaml
               subPath: kubernetes.yaml
+              readOnly: true
+            - name: config
+              mountPath: /app/config/bookmarks.yaml
+              subPath: bookmarks.yaml
               readOnly: true
             - name: logs
               mountPath: /app/config/logs
