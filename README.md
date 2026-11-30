@@ -190,6 +190,7 @@ kubectl delete job lego-duckdns-manual -n infra
 | Storage | PV/PVC definitions |
 | Scripts | CronJobs: DDNS updaters |
 | Monitoring | VictoriaMetrics k8s stack: metrics (30 d, on tier3), Grafana (`10.0.1.21`, `grafana.<duckdns/freemyip>`), alerts to ntfy.sh (topic in OpenBao `secret/homelab/ntfy`); live tiles on Homepage |
+| ntfy | Notification feed on `10.0.1.22`, `ntfy.<duckdns/freemyip>` and the tailnet (`ntfy`), login required: topics `alerts` (Alertmanager, also copied to ntfy.sh) and `backup`; newest messages on Homepage, `scripts/notifications.sh` prints them for agents |
 | Backup | Weekly encrypted offsite backup of `/data/tier1` + `/data/tier2` to Cloudflare R2, capped to the free tier; see `apps/infra/backup/README.md` |
 | Tailscale | Tailscale Kubernetes operator — private mesh `Ingress` support, plus the `homelab-exit` exit node (`Connector`; approve it once in the Tailscale admin console) |
 
@@ -213,7 +214,7 @@ kubectl delete job lego-duckdns-manual -n infra
 | SFTPGo | `drakkan/sftpgo` | 2022/8080 | NodePort 32022 / 30883 (webdav → LB 10.0.1.18 :80) |
 | Profilarr | `ghcr.io/dictionarry-hub/profilarr` ([quality profile manager](https://github.com/Dictionarry-Hub/profilarr)) | 6868 | 10.0.1.19 |
 
-Infra: Argo CD `10.0.1.3` (:80/443), Homepage `10.0.1.4` (:80), Gateway `10.0.1.2` (:80/443), SFTPGo webdav `10.0.1.18` (:80), AdGuard `10.0.1.20` (DNS :53, UI :80).
+Infra: Argo CD `10.0.1.3` (:80/443), Homepage `10.0.1.4` (:80), Gateway `10.0.1.2` (:80/443), SFTPGo webdav `10.0.1.18` (:80), AdGuard `10.0.1.20` (DNS :53, UI :80), ntfy `10.0.1.22` (:80).
 
 ## Removing an App
 
