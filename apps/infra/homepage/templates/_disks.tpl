@@ -5,8 +5,9 @@ smart-selftest-metrics timer (smart_selftest_*, smart_disk_*) and
 smartctl_exporter (temperature). A prometheusmetric widget shows at most four
 metrics, so each tile has three widgets, the same slots on every disk:
 
-  Short test, Long test  power-on time since the newest completed self-test
-  Failed                 how many of those two failed
+  Short test             power-on time since the newest completed short test
+                         (weekly; there are no long tests)
+  Failed                 whether the newest self-test failed
   Temp
   Wear                   rated endurance used: the vendor's figure on SSDs,
                          head load cycles against .ratedLoadCycles on HDDs
@@ -34,9 +35,6 @@ refreshInterval: 300000
         metrics:
           - label: Short test
             query: max(smart_selftest_last_age_seconds{ {{- $sel }},type="short"})
-            format: { type: duration }
-          - label: Long test
-            query: max(smart_selftest_last_age_seconds{ {{- $sel }},type="long"})
             format: { type: duration }
           - label: Failed
             query: sum(smart_selftest_last_failed{ {{- $sel }}}) or vector(0)
