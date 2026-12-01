@@ -154,9 +154,9 @@ config:
                 - { type: radarr, service_group: Media, service_name: Radarr }
                 - { type: lidarr, service_group: Media, service_name: Lidarr }
 
-    # What is firing now (Alertmanager), and each ntfy topic's newest message
-    # (apps/infra/ntfy, read with the reader token). ntfy times are Unix
-    # seconds; `scale` makes them milliseconds for relativeDate.
+    # What is firing now (Alertmanager), and the newest message on the ntfy
+    # topic `homelab` (apps/infra/ntfy, read with the reader token). ntfy
+    # times are Unix seconds; `scale` makes them milliseconds for relativeDate.
     - Notifications:
         - Firing:
             icon: mdi-alert-circle
@@ -171,26 +171,19 @@ config:
                 name: labels.alertname
                 label: labels.severity
                 limit: 5
-        - Alerts:
+        - Latest:
             icon: ntfy.png
-            href: https://ntfy.epricesx.duckdns.org/alerts
-            description: Latest alert notice
-            widget: &ntfyLatest
+            href: https://ntfy.epricesx.duckdns.org/homelab
+            description: Newest notification
+            widget:
               type: customapi
-              url: http://ntfy.infra.svc/alerts/json?poll=1&since=latest
+              url: http://ntfy.infra.svc/homelab/json?poll=1&since=latest
               headers:
                 Authorization: "Bearer {{HOMEPAGE_VAR_NTFY_TOKEN}}"
               refreshInterval: 60000
               mappings:
                 - { field: title, label: Last }
                 - { field: time, label: When, format: relativeDate, scale: 1000 }
-        - Backup:
-            icon: ntfy.png
-            href: https://ntfy.epricesx.duckdns.org/backup
-            description: Latest backup notice
-            widget:
-              <<: *ntfyLatest
-              url: http://ntfy.infra.svc/backup/json?poll=1&since=latest
 
     # Plain links with a pod status dot. Jellyfin, autobrr and Argo CD can get
     # widgets once they have API keys (types jellyfin, autobrr, argocd; keys
@@ -443,7 +436,7 @@ config:
           tab: Apps
           icon: mdi-bell
           style: row
-          columns: 3
+          columns: 2
       - Apps:
           tab: Apps
           icon: mdi-apps

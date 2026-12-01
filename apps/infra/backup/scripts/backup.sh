@@ -130,7 +130,7 @@ fi
 # Success notice to ntfy (best effort; a failed run alerts instead).
 if [ -n "${NTFY_URL:-}" ] && [ -n "${NTFY_TOKEN:-}" ]; then
   wget -q -O /dev/null --header "Authorization: Bearer $NTFY_TOKEN" \
-    --header "Title: Backup OK" --header "Tags: floppy_disk" \
+    --header "Title: Backup OK" --header "Priority: low" --header "Tags: floppy_disk" \
     --post-data "$name: $((size / 1048576)) MiB; bucket $((now / 1048576)) MiB, $used Class A ops this month" \
     "$NTFY_URL" || echo "could not notify ntfy" >&2
 fi

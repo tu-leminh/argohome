@@ -190,7 +190,7 @@ kubectl delete job lego-duckdns-manual -n infra
 | Storage | PV/PVC definitions |
 | Scripts | CronJobs: DDNS updaters |
 | Monitoring | VictoriaMetrics k8s stack: metrics (30 d, on tier3), Grafana (`10.0.1.21`, `grafana.<duckdns/freemyip>`), alerts to ntfy.sh (topic in OpenBao `secret/homelab/ntfy`); live tiles on Homepage |
-| ntfy | Notification feed on `10.0.1.22`, `ntfy.<duckdns/freemyip>` and the tailnet (`ntfy`), login required: topics `alerts` (Alertmanager, also copied to ntfy.sh) and `backup`; newest messages on Homepage, `scripts/notifications.sh` prints them for agents |
+| ntfy | Notification feed on `10.0.1.22`, `ntfy.<duckdns/freemyip>` and the tailnet (`ntfy`), login required: one topic `homelab` for alerts, backups and disk events, priority set per sender; read it in the ntfy app, the web app or on Homepage, `scripts/notifications.sh` prints them for agents |
 | Backup | Weekly encrypted offsite backup of `/data/tier1` + `/data/tier2` to Cloudflare R2, capped to the free tier; see `apps/infra/backup/README.md` |
 | Tailscale | Tailscale Kubernetes operator — private mesh `Ingress` support, plus the `homelab-exit` exit node (`Connector`; approve it once in the Tailscale admin console) |
 

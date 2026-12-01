@@ -1,6 +1,6 @@
 # ntfy: the homelab's notification feed. Login required everywhere; read it
-# in a browser (installable as a web app, with web push), on Homepage, or with
-# scripts/notifications.sh. Reachable on the LAN, through the Gateway on the
+# in the ntfy app (add this server, subscribe to `homelab`), in a browser, on
+# Homepage, or with scripts/notifications.sh. Reachable on the LAN, through the Gateway on the
 # hostnames under `routes`, and on the tailnet (apps/infra/tailscale).
 #
 # Users, tokens and the web push key pair are not in git: Secret `ntfy-server`
@@ -10,7 +10,10 @@
 #   publisher  write-only on every topic (token: secret/homelab/ntfy-publisher)
 #   reader     read-only on every topic (token: secret/homelab/ntfy-reader),
 #              for Homepage and agents
-# Topics: alerts (Alertmanager), backup (the R2 backup job).
+# One topic, `homelab`, for everything; senders set the priority so only
+# what needs attention makes a sound: alerts firing 4-5 (critical 5),
+# resolved 2, disk hot-plug 3, backup OK 2. Alertmanager's payload is
+# shaped by files/alert.yml (short title, one plain line per alert).
 image:
   repository: binwiederhier/ntfy
   tag: v2.38.1
@@ -32,7 +35,7 @@ config:
   base-url: https://ntfy.epricesx.duckdns.org
   listen-http: ":8080"
   cache-file: /var/lib/ntfy/cache.db
-  # A year of history, so the feed (and each topic's newest message on
+  # A year of history, so the feed (and its newest message on
   # Homepage) survives quiet stretches. Text only; this stays small.
   cache-duration: 8760h
   attachment-cache-dir: /var/lib/ntfy/attachments
@@ -50,6 +53,8 @@ config:
   # In-cluster clients (Homepage, Alertmanager, the backup job) poll and
   # publish from pod IPs; external visitors are identified by the header.
   visitor-request-limit-exempt-hosts: "10.42.0.0/16,fd42:42::/48"
+  # Custom message templates (?template=<name>), from ConfigMap ntfy-templates.
+  template-dir: /etc/ntfy-templates
   web-push-file: /var/lib/ntfy/webpush.db
   web-push-email-address: mt.the.dev@gmail.com
   # Dedicated port, kept off the LoadBalancer (Service ntfy-metrics).

@@ -68,15 +68,13 @@ vm:
         requests: { cpu: 10m, memory: 32Mi }
         limits: { memory: 128Mi }
 
-  # Alerts go to two ntfy servers: the self-hosted one (apps/infra/ntfy, topic
-  # `alerts`, publisher token from Secret `ntfy-publisher`) and ntfy.sh, which
-  # still delivers when the homelab itself is down. The ntfy.sh topic URL is
-  # secret (anyone who knows a topic can read it), so it comes from OpenBao
-  # secret/homelab/ntfy (key `url`, with ?template=alertmanager) via Secret
-  # `ntfy-secret`. The operator mounts both under /etc/vm/secrets/.
+  # Alerts go to the self-hosted ntfy (apps/infra/ntfy), topic `homelab`,
+  # shaped by its `alert` template (short title, one line per alert, priority
+  # by severity). The publisher token comes from Secret `ntfy-publisher`,
+  # which the operator mounts under /etc/vm/secrets/.
   alertmanager:
     spec:
-      secrets: [ntfy-secret, ntfy-publisher]
+      secrets: [ntfy-publisher]
       resources:
         requests: { cpu: 10m, memory: 32Mi }
         limits: { memory: 128Mi }
@@ -100,13 +98,10 @@ vm:
           # ntfy rejects a templated message over 4 KB (HTTP 400), so a
           # group of many alerts is cut to the first few.
           webhook_configs:
-            - url: http://ntfy.infra.svc/alerts?template=alertmanager
+            - url: http://ntfy.infra.svc/homelab?template=alert
               http_config:
                 authorization:
                   credentials_file: /etc/vm/secrets/ntfy-publisher/token
-              send_resolved: true
-              max_alerts: 5
-            - url_file: /etc/vm/secrets/ntfy-secret/url
               send_resolved: true
               max_alerts: 5
 
