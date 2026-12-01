@@ -15,7 +15,8 @@ metrics, so each tile has three widgets, the same slots on every disk:
   HDD: Spin-ups 24h, Head parks 24h
   SSD: Written 24h, Read 24h
   Health (third widget): Reallocated, Pending, Uncorrectable sectors; on
-  NVMe (.nvme) media errors, critical warning, available spare
+  NVMe (.nvme) media errors, critical warning, available spare; on SAS
+  (.sas) grown defects and uncorrected read/write errors
 */}}
 {{- define "homepage.diskMetric" -}}
 type: prometheusmetric
@@ -81,6 +82,16 @@ refreshInterval: 300000
           - label: Spare
             query: max(smartctl_device_available_spare * on(device) group_left smartctl_device{ {{- $sel }}})
             format: { type: percent, options: { maximumFractionDigits: 0 } }
+          {{- else if .sas }}
+          - label: Grown defects
+            query: max(smartctl_scsi_grown_defect_list * on(device) group_left smartctl_device{ {{- $sel }}})
+            format: { type: number }
+          - label: Uncorr read
+            query: max(smartctl_read_total_uncorrected_errors * on(device) group_left smartctl_device{ {{- $sel }}})
+            format: { type: number }
+          - label: Uncorr write
+            query: max(smartctl_write_total_uncorrected_errors * on(device) group_left smartctl_device{ {{- $sel }}})
+            format: { type: number }
           {{- else }}
           {{- range list (list "Reallocated" "Reallocated_Sector_Ct") (list "Pending" "Current_Pending_Sector") (list "Uncorrectable" "Offline_Uncorrectable|Reported_Uncorrect") }}
           - label: {{ index . 0 }}
