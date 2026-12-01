@@ -1,0 +1,15 @@
+# Alertmanager webhook -> ntfy message, used with ?template=alert.
+# Title: a mark and the alert name (×N when several fire together).
+# Body: one plain line per alert, its summary and what it is about.
+# Priority: critical 5, other firing 4, resolved 2.
+title: |
+  {{- if eq .status "firing" }}🔴{{ else }}✅{{ end }} {{ .commonLabels.alertname | default "Alert" }}
+  {{- if gt (len .alerts) 1 }} ×{{ len .alerts }}{{ end }}
+message: |
+  {{- range $i, $a := .alerts }}
+  {{- $s := coalesce $a.annotations.summary $a.annotations.description $a.labels.alertname | trimSuffix "." }}
+  {{- $t := coalesce $a.labels.device $a.labels.job_name $a.labels.pod $a.labels.deployment $a.labels.name "" }}
+  {{- if $i }}{{ "\n" }}{{ end }}{{ $s }}{{ if and $t (not (contains $t $s)) }} ({{ $t }}){{ end }}
+  {{- end }}
+priority: |
+  {{- if ne .status "firing" }}2{{ else if eq .commonLabels.severity "critical" }}5{{ else }}4{{ end }}
