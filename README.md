@@ -115,10 +115,10 @@ All persistent data on the host at `/data/`. PVs are HostPath, pinned to node `h
 | `/data/tier1/openbao/data`, `/data/tier1/vaultwarden/*` | Secrets store, password manager (3 replicas) | RWO |
 | `/data/tier2/configs/<app>` | Per-app config directories | RWO |
 | `/data/tier3/monitoring/vmsingle` | VictoriaMetrics data (1 replica, not backed up) | RWO |
-| `/data/tier3/shared/downloads` | Shared torrent downloads | RWX |
-| `/data/tier3/shared/movies` | Movies library | RWX |
-| `/data/tier3/shared/shows` | TV shows library | RWX |
-| `/data/tier3/shared/music` | Music library | RWX |
+| `/data/tier3/downloads` | Shared torrent downloads | RWX |
+| `/data/tier3/movies` | Movies library | RWX |
+| `/data/tier3/shows` | TV shows library | RWX |
+| `/data/tier3/music` | Music library | RWX |
 
 Redundancy and SSD/HDD placement per tier are set on the host: tier1 3 copies,
 tier2 2 copies, tier3 1 copy on the HDDs only (nix repo, `docs/decisions`).
