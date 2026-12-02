@@ -4,7 +4,7 @@ A self-healing home server powered by **K3s** and **Argo CD**.
 
 ## Overview
 
-All infrastructure is defined as code in this repo. Argo CD watches it and keeps the cluster in sync automatically. The cluster node (`dell`) can be wiped and rebuilt without losing application data — everything persistent lives on the host filesystem under `/data/`.
+All infrastructure is defined as code in this repo. Argo CD watches it and keeps the cluster in sync automatically. The cluster node (`homelab`, built by the [nix flake](https://github.com/tu-leminh/nix)) can be wiped and rebuilt without losing application data — everything persistent lives on the host filesystem under `/data/`.
 
 ## Quick Start
 
@@ -58,20 +58,17 @@ Argo CD password: `kubectl -n infra get secret argocd-initial-admin-secret -o js
 
 - **GitOps**: never create/edit/delete Kubernetes resources manually — commit, push, and let Argo CD reconcile. That's the point.
 - **KISS (Keep It Simple, Stupid)** — this is a single-node homelab: prefer the simplest option that works. Favor boring, well-trodden choices over clever ones; only deviate when there's a documented reason (e.g. `privileged: true` for Jellyfin GPU passthrough, see `apps/media/jellyfin/values.yaml`).
-- **Document host-side workarounds**: every NixOS host workaround must ship with a short comment explaining *why* it exists plus the upstream bug/driver reference to monitor, so it can be revisited when upstream fixes it — e.g. the `amdgpu.ppfeaturemask=0xFFFF7FFF` VCN hang fix (drm/amd#3400, jellyfin#12186) in `hosts/homelab/default.nix`.
+- **Document host-side workarounds**: every NixOS host workaround must ship with a short comment explaining *why* it exists plus the upstream bug/driver reference to monitor, so it can be revisited when upstream fixes it — e.g. the `amdgpu.ppfeaturemask=0xFFFF7FFF` VCN hang fix (drm/amd#3400, jellyfin#12186) in the nix repo's `hosts/homelab/nixos/graphics.nix`.
 
 ## Architecture
 
 ### GitOps (App of Apps)
 `bootstrap/applicationset.yaml` scans every directory under `apps/*/*` and creates an Argo CD Application for each. App name = `{category}-{dirname}`, namespace = `{category}`. Sync is fully automated (`prune: true`, `selfHeal: true`, `ServerSideApply: true`).
 
-Apps are deployed in sync waves:
-
-| Wave | Namespace | What |
-|---|---|---|
-| -5 | `infra` | Argo CD, Homepage |
-| -1 | `infra` | Network, Lego, OpenBao, Secrets, Storage, Scripts, Tailscale operator |
-| 5 | `media` | All media apps |
+There are no sync waves between apps: the ApplicationSet creates every
+Application at once, and Argo CD retries each until what it depends on (CRDs,
+Secrets, the LB pool) exists. Waves are only used inside an app (e.g. the
+`ClusterSecretStore` in `apps/infra/external-secrets`).
 
 Each app is a standalone Helm chart with `Chart.yaml`, `values.yaml`, and `templates/`. Helm artifacts (`*.lock`, `*.tgz`) are gitignored.
 
@@ -115,11 +112,17 @@ All persistent data on the host at `/data/`. PVs are HostPath, pinned to node `h
 
 | Path | Contents | Mode |
 |---|---|---|
+| `/data/tier1/openbao/data`, `/data/tier1/vaultwarden/*` | Secrets store, password manager (3 replicas) | RWO |
+| `/data/tier2/configs/<app>` | Per-app config directories | RWO |
+| `/data/tier3/monitoring/vmsingle` | VictoriaMetrics data (1 replica, not backed up) | RWO |
 | `/data/tier3/shared/downloads` | Shared torrent downloads | RWX |
 | `/data/tier3/shared/movies` | Movies library | RWX |
 | `/data/tier3/shared/shows` | TV shows library | RWX |
 | `/data/tier3/shared/music` | Music library | RWX |
-| `/data/tier2/configs/<app>` | Per-app config directories | RWO |
+
+Redundancy and SSD/HDD placement per tier are set on the host: tier1 3 copies,
+tier2 2 copies, tier3 1 copy on the HDDs only (nix repo, `docs/decisions`).
+tier1 and tier2 are in the daily R2 backup; tier3 is not.
 
 ### Security Context & UID Rules
 
@@ -131,7 +134,6 @@ hostPath directories are auto-created `root:root` by kubelet/containerd and `fsG
   securityContext:
     runAsUser: 1000
     runAsGroup: 1000
-    fsGroup: 1000
   ```
 
 ## Scripts / CronJobs (`apps/infra/scripts`)
@@ -182,22 +184,23 @@ kubectl delete job lego-duckdns-manual -n infra
 | Argo CD | GitOps controller |
 | Homepage | Dashboard: live widgets for the media apps, Argo CD and Grafana, plus hardware tiles from VictoriaMetrics; API keys in OpenBao `secret/homelab/homepage` |
 | Network | `CiliumLoadBalancerIPPool`/`CiliumL2AnnouncementPolicy` (replaces MetalLB) + Cilium `Gateway`/`GatewayClass`/redirect `HTTPRoute` (replaces Traefik) |
-| Lego | Daily CronJobs issuing ACME DNS-01 certs into `*-tls` Secrets (duckdns/freemyip/myaddr), consumed by the Gateway's listeners |
+| Lego | CronJobs (every 15 min, a no-op until renewal is due) issuing ACME DNS-01 certs into `*-tls` Secrets (duckdns/freemyip/myaddr), consumed by the Gateway's listeners |
 | OpenBao | Secrets store (standalone, file-backed on `/data/tier1/openbao`); see `apps/infra/openbao/README.md` |
 | External Secrets | External Secrets Operator + `ClusterSecretStore` `openbao` (Kubernetes auth, role `eso-read`); syncs OpenBao KV into Secrets |
 | AdGuard | AdGuard Home DNS resolver on `10.0.1.20` (DNS 53/UDP+TCP, UI :80, first-run wizard :3000); admin UI and DNS-over-HTTPS (`/dns-query`) public at `adguard.<duckdns/freemyip>`, DNS-over-TLS at `dns.<duckdns/freemyip/myaddr>:853` (Gateway TLS passthrough to an nginx sidecar), plain DNS on the LAN and on the tailnet (`adguard-dns`) |
 | Secrets | `ExternalSecret`s that sync OpenBao `secret/homelab/*` into the DDNS and Tailscale Secrets (no values in git) |
 | Storage | PV/PVC definitions |
 | Scripts | CronJobs: DDNS updaters |
-| Monitoring | VictoriaMetrics k8s stack: metrics (30 d, on tier3), Grafana (`10.0.1.21`, `grafana.<duckdns/freemyip>`), alerts to ntfy.sh (topic in OpenBao `secret/homelab/ntfy`); live tiles on Homepage |
+| Monitoring | VictoriaMetrics k8s stack: metrics (30 d, on tier3), Grafana (`10.0.1.21`, `grafana.<duckdns/freemyip>`), alerts to the self-hosted ntfy (topic `homelab`); live tiles on Homepage |
 | ntfy | Notification feed on `10.0.1.22`, `ntfy.<duckdns/freemyip>` and the tailnet (`ntfy`), login required: one topic `homelab` for alerts, backups and disk events, priority set per sender; read it in the ntfy app, the web app or on Homepage, `scripts/notifications.sh` prints them for agents |
-| Backup | Weekly encrypted offsite backup of `/data/tier1` + `/data/tier2` to Cloudflare R2, capped to the free tier; see `apps/infra/backup/README.md` |
+| Backup | Daily (04:00) encrypted offsite backup of `/data/tier1` + `/data/tier2` to Cloudflare R2, capped to the free tier; see `apps/infra/backup/README.md` |
+| Vaultwarden | Password manager on tier1, with its own daily SQLite backups (see `apps/infra/vaultwarden/README.md`) |
 | Tailscale | Tailscale Kubernetes operator — private mesh `Ingress` support, plus the `homelab-exit` exit node (`Connector`; approve it once in the Tailscale admin console) |
 
 ### Media Stack
 | App | Image | Port | LAN IP (LB, :80) |
 |---|---|---|---|
-| Seerr | `linuxserver/overseerr` | 5055 | 10.0.1.15 |
+| Seerr | `seerr/seerr` | 5055 | 10.0.1.15 |
 | Sonarr | `linuxserver/sonarr` | 8989 | 10.0.1.16 |
 | Radarr | `linuxserver/radarr` | 7878 | 10.0.1.14 |
 | Prowlarr | `linuxserver/prowlarr` | 9696 | 10.0.1.9 |
@@ -319,24 +322,16 @@ Secrets now live only in OpenBao and are synced by External Secrets, but the DDN
 
 ### High
 
-**Sonarr chart drift**
-`apps/media/sonarr` is a local chart like every other media app (its
-`Chart.yaml` has no upstream dependency), and its LoadBalancer IP is now set
-explicitly in `values.yaml`. Keep it consistent with the rest of the stack.
-
 **All images pinned to `latest` with `pullPolicy: Always`**
-Every media app and all infra scripts (`alpine:latest`, `curlimages/curl:latest`) use `latest`. A pod restart after an upstream breaking release silently breaks the stack. Pin to specific SemVer tags.
+Almost every media app (lidarr tracks `nightly`) and the infra scripts (`alpine:latest`, `curlimages/curl:latest`) use `latest`. A pod restart after an upstream breaking release silently breaks the stack. Pin to specific SemVer tags.
 
-**No resource limits or health probes**
-No `resources`, `livenessProbe`, or `readinessProbe` on any deployment. A hung or OOM'd pod won't be automatically restarted or evicted.
-
-**No backup for `/data/`**
-All persistent state is HostPath on a single node (`dell`) with no backup CronJob or documented recovery procedure. A drive failure loses all application state.
+**Few resource limits or health probes**
+Almost no deployment sets `resources`, `livenessProbe` or `readinessProbe`. A hung or OOM'd pod won't be automatically restarted or evicted.
 
 ### Medium
 
 **Duplicate code across media app charts**
-All 11 media charts share ~90% identical `deployment.yaml`, `_helpers.tpl`, and ingress templates with minor variations. Consider a shared base chart or a Helm library chart to reduce drift.
+All 16 media charts share ~90% identical `deployment.yaml`, `_helpers.tpl`, and ingress templates with minor variations. Consider a shared base chart or a Helm library chart to reduce drift.
 
 **No CI validation**
 No `helm lint`, `helm template`, or manifest validation runs before changes merge. Errors are caught only after Argo CD attempts to sync. A pre-commit hook running `helm template apps/<category>/<app>` would catch most issues early.

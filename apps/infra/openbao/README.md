@@ -19,8 +19,8 @@ OpenBao bootstraps itself, with no host or manual steps:
 - On its very first start OpenBao runs the `initialize` blocks in `values.yaml`
   (declarative self-init), and on every restart it unseals itself with that key.
 
-The key sits next to the data on tier1, so the weekly Drive backup of tier1
-covers both. Without the key the data cannot be decrypted, so keep that backup
+The key sits next to the data on tier1, so the daily R2 backup of tier1
+(`apps/infra/backup`) covers both. Without the key the data cannot be decrypted, so keep that backup
 (and, if you want, a separate offline copy of `unseal.key`).
 
 Self-init creates: a KV v2 mount at `secret/`, the `kubernetes` auth method,
