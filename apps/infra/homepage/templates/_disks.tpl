@@ -95,7 +95,7 @@ refreshInterval: 300000
           {{- else }}
           {{- range list (list "Reallocated" "Reallocated_Sector_Ct") (list "Pending" "Current_Pending_Sector") (list "Uncorrectable" "Offline_Uncorrectable|Reported_Uncorrect") }}
           - label: {{ index . 0 }}
-            query: max(smartctl_device_attribute{attribute_name=~"{{ index . 1 }}",attribute_value_type="raw"} * on(device) group_left smartctl_device{ {{- $sel }}})
+            query: max(smartctl_device_attribute{attribute_name=~"{{ index . 1 }}",attribute_value_type="raw"} * on(device) group_left smartctl_device{ {{- $sel }}}) or vector(0)
             format: { type: number }
           {{- end }}
           {{- end }}
