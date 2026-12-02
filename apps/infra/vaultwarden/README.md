@@ -28,8 +28,8 @@ The Argon2 hash is in `/data/tier1/vaultwarden/bootstrap/admin.env`, mounted rea
 through ENV_FILE. Both credential files stay outside Git. This intentionally
 avoids depending on any secrets store to recover this app.
 The parent is root:1000 mode 0750; admin.env is root:1000 mode 0640; the original
-token is root-only mode 0600. Nix's weekly Google Drive backup includes tier1;
-these credentials are copied there in plaintext, so protect that account.
+token is root-only mode 0600. The daily R2 backup (`apps/infra/backup`) includes
+tier1, so these credentials are in it, encrypted.
 
 ## Backups and restore
 
@@ -37,8 +37,8 @@ A CronJob runs at 02:17 Asia/Ho_Chi_Minh, retaining 14 successful archives under
 `/data/tier1/vaultwarden/backups`. It uses SQLite's online backup API and checks database
 integrity before atomically publishing an archive, including attachments, sends,
 and signing keys. Attachment copies are not transactionally coordinated with DB
-writes; avoid modifying attachments during backups. Nix's weekly Sunday 03:00
-Google Drive backup copies tier1 and tier2, after this daily backup runs.
+writes; avoid modifying attachments during backups. The daily 04:00 R2 backup
+(`apps/infra/backup`) snapshots tier1 and tier2 after this backup runs.
 Restore the archive from `backups` if the live database was copied while in use.
 
 For a cluster rebuild with intact `/data`, restore host configuration and the

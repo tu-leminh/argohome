@@ -20,7 +20,7 @@ openbao:
     extraInitContainers:
       # hostPath dirs are created root:root and fsGroup is ignored on them.
       # Also generates the static-seal key on first start, next to the data so
-      # the weekly Drive backup of tier1 covers both. It is only created if
+      # the daily R2 backup of tier1 covers both. It is only created if
       # missing, never overwritten: losing it makes the data undecryptable.
       - name: chown-data
         image: busybox:latest
