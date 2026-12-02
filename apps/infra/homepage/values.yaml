@@ -311,8 +311,10 @@ config:
                 - label: RAM
                   query: 100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)
                   format: { type: percent, options: { maximumFractionDigits: 0 } }
-                - label: Disk free
-                  query: node_filesystem_avail_bytes{mountpoint="/"}
+                # Raw free space. df's "available" divides by the pool's default
+                # 2 replicas, but tier3 (most of the data) keeps 1 copy.
+                - label: Pool free
+                  query: node_filesystem_free_bytes{mountpoint="/"}
                   format: { type: bbytes }
                 - label: Pods down
                   query: sum(kube_pod_status_phase{phase=~"Pending|Failed|Unknown"}) or vector(0)
@@ -347,14 +349,14 @@ config:
               url: http://vmsingle-vm.infra.svc:8428
               refreshInterval: 60000
               metrics:
-                - label: 2x+ copies
+                - label: 1 copy
+                  query: sum(bcachefs_replicated_bytes{replicas="1"}) or vector(0)
+                  format: { type: bytes }
+                - label: 2+ copies
                   query: sum(bcachefs_replicated_bytes{replicas!="1"}) or vector(0)
                   format: { type: bytes }
                 - label: Erasure coded
                   query: sum(bcachefs_erasure_coded_bytes) or vector(0)
-                  format: { type: bytes }
-                - label: EC pending
-                  query: sum(bcachefs_reconcile_pending_bytes{reason="erasure_code"}) or vector(0)
                   format: { type: bytes }
                 - label: Degraded
                   query: (sum(bcachefs_replicated_bytes{state!="undegraded"}) or vector(0)) + (sum(bcachefs_erasure_coded_bytes{state!="undegraded"}) or vector(0))
