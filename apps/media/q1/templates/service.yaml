@@ -25,6 +25,13 @@ metadata:
   name: {{ include "common.names.fullname" . }}-torrent
   labels:
     {{- include "common.labels.standard" . | nindent 4 }}
+    {{- with .Values.q1.torrentService.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+  {{- with .Values.q1.torrentService.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
 spec:
   type: {{ .Values.q1.torrentService.type | default "NodePort" }}
   ipFamilyPolicy: PreferDualStack

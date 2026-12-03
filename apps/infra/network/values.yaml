@@ -8,8 +8,11 @@ gateway:
   name: infra-gateway
   # Every HTTP app gets its own LB IP from the 10.0.1.0/24 pool (see
   # README). This one is the shared reverse proxy for all DDNS hostnames;
-  # the router forwards WAN 80/443 straight to it.
+  # the router's DMZ points at it.
   ipv4: "10.0.1.2"
+  # LB-IPAM sharing key on the Gateway's Service: a LoadBalancer with the same
+  # key and the Gateway's label shares its IPs (docs/decisions/0003).
+  sharingKey: wan
   # IPv6 mirrors IPv4: a.b.c.d -> <current ISP /64>::c:d, so the Gateway is
   # ::1:2 and the pool above is ::1:3-::1:255. The ISP prefix is dynamic
   # (SLAAC, changes on reconnect), so these can't live in git: the

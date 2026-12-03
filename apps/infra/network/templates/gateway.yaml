@@ -8,6 +8,12 @@ spec:
   # No spec.addresses: Cilium would request exactly those IPs and never add
   # the IPv6 one. The Gateway's Service gets one IP per family from the pools
   # that select it instead (lb-pool.yaml, ipv6-prefix-sync.yaml).
+  # Its Service shares those IPs with the torrent clients' peer ports in
+  # media (their values.yaml), the only other ports the WAN reaches.
+  infrastructure:
+    annotations:
+      lbipam.cilium.io/sharing-key: {{ .Values.gateway.sharingKey | quote }}
+      lbipam.cilium.io/sharing-cross-namespace: media
   listeners:
     - name: http
       protocol: HTTP
