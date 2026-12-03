@@ -52,8 +52,11 @@ vm:
           requests:
             storage: 20Gi
       resources:
+        # 1Gi got OOM-killed in a loop: after each restart vmagent replays its
+        # backlog while vmalert re-runs every rule, and reads from tier3's HDDs
+        # are slow enough for those queries to pile up.
         requests: { cpu: 50m, memory: 256Mi }
-        limits: { memory: 1Gi }
+        limits: { memory: 2Gi }
 
   vmagent:
     spec:
