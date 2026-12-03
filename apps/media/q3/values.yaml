@@ -29,3 +29,13 @@ q3:
   torrentService:
     enabled: true
     port: 31083
+    # Peers reach the port on the Gateway's IPs, where the router's DMZ points
+    # (docs/decisions/0003), and on the node's addresses as a NodePort. The
+    # label puts the Service in the Gateway's LB-IPAM pools; the sharing key
+    # lets it share the Gateway's addresses (apps/infra/network).
+    type: LoadBalancer
+    labels:
+      gateway.networking.k8s.io/gateway-name: infra-gateway
+    annotations:
+      lbipam.cilium.io/sharing-key: wan
+      lbipam.cilium.io/sharing-cross-namespace: infra
