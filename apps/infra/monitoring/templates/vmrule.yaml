@@ -8,14 +8,18 @@ spec:
   groups:
     - name: homelab
       rules:
+        # Raw free space (avail is halved by the default replica count). The
+        # pool runs near full on purpose: qui's Clean rule on q3 deletes
+        # torrents at 500 GB free, so staying below that means it can't keep up
+        # (decision 0004).
         - alert: HomelabDiskLow
-          expr: node_filesystem_avail_bytes{mountpoint="/"} < 100e9
+          expr: node_filesystem_free_bytes{mountpoint="/"} < 500e9
           for: 30m
           labels: { severity: warning }
           annotations:
             summary: "bcachefs pool has {{ "{{" }} $value | humanize1024 {{ "}}" }}B free"
         - alert: HomelabDiskCritical
-          expr: node_filesystem_avail_bytes{mountpoint="/"} < 50e9
+          expr: node_filesystem_free_bytes{mountpoint="/"} < 100e9
           for: 10m
           labels: { severity: critical }
           annotations:
@@ -90,6 +94,15 @@ spec:
           labels: { severity: warning }
           annotations:
             summary: "bcachefs failed to allocate buckets: the pool is starved for free space"
+        - alert: BcachefsSsdFull
+          # tier3 spill stays on the SSDs (nix decision 0007), which also hold
+          # /var (k3s's datastore) and all metadata. Expected to sit well below
+          # 500 GB once the pool is full; 100 GB is where /var is at risk.
+          expr: sum(bcachefs_device_free_bytes{label=~"ssd.*"}) < 100e9
+          for: 15m
+          labels: { severity: critical }
+          annotations:
+            summary: "bcachefs SSDs have only {{ "{{" }} $value | humanize1024 {{ "}}" }}B free; /var and metadata live there"
         - alert: SmartStatusFailed
           expr: smartctl_device_smart_status != 1
           for: 5m

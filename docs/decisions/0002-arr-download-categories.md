@@ -1,6 +1,6 @@
 # 0002. One qBittorrent category per *arr; cross-seeds and races apart
 
-Date: 2026-12-02 · Status: accepted
+Date: 2026-12-02 · Status: category names superseded by 0004
 
 ## Context
 Sonarr and Radarr both sent to q3 with category `Original`, which autobrr and
