@@ -34,10 +34,13 @@ their reference.
   `tv` becomes `sonarr`; `Original` and uncategorized cross-seeds become
   `manual` / `manual.cross`. Every category uses the default save path.
 - Automatic Torrent Management stays off: category means owner, not location.
-- qui makes new cross-seeds as reflinks (bcachefs supports them), not
-  hardlinks: with the piece-boundary check skipped, a hardlinked cross-seed
-  could write into another torrent's file; a reflink copies on write instead.
-  Existing hardlinked cross-seeds stay as they are.
+- qui makes cross-seeds as hardlinks, with its piece-boundary safety check on,
+  so a cross-seed whose pieces span differing files is skipped instead of
+  writing into another torrent's file. Reflinks were tried (2026-12-08) and
+  rejected: with checksummed extents capped at 64 KiB, each reflinked TB adds
+  ~5 GB of metadata, stored twice on the SSDs, and converting ~4.7 TB wrote
+  ~230 GB to the SSDs in an hour. About 2,300 cross-seed files converted then
+  stay reflinks; converting them back would cost the same again.
 - Rejected: a qui-managed SSD folder (qui sees only whole-pool free space, so
   sizing it needs manual tuning; nix decision 0007 lets spill settle on the
   SSDs instead); a CronJob mover; tier tags that name trackers; tier prefixes
