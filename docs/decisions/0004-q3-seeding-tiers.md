@@ -13,19 +13,22 @@ leftovers. qui's settings live in its database, not in git; this record is
 their reference.
 
 ## Decision
-- **Tracker tier is in the tracker's display name** (qui tracker
-  customizations), which "Tag tracker" turns into the tag: `t1:ULCX`,
-  `t2:RFX`, `t3:<other>`, `t3:public`. A new or re-ranked tracker is one rename;
-  no rule names a tracker.
-- **Group tier tag** (qui rule "Tier", full sync): `tier:1` if any torrent in
-  the cross-seed group has a `t1:` tag, else `tier:2` for `t2:`, else `tier:3`.
+- **Tracker tags** stay the plain display names from "Tag tracker" (`ULCX`,
+  `RFX`, `SP`, …): qui's by-tracker hardlink folders (`/data/downloads/<name>`)
+  use the same names, so tier prefixes in them would split those folders.
+- **Group tier tags**: qui rules "Tier 1/2/3" (full sync, every 15 min) tag
+  every torrent with its cross-seed group's tier: `tier:1` if the group has a
+  `ULCX` torrent, `tier:2` if `RFX` and not `ULCX`, `tier:3` otherwise. A
+  tracker changes tier by editing these three conditions; nothing else names a
+  tracker.
 - **Clean** (q3, every 5 min): at ≤ 500 GB free, delete torrents seeding
   ≥ 10 days (public ≥ 30 min) with their cross-seeds and files, lowest score
-  first. Score: `t1:` in the group +1,000,000, `t2:` +10,000, +1 per torrent in
-  the group, public −10,000,000, size breaks ties. So tier 3 goes first, tier 2
-  only when no tier 3 is eligible, tier 1 last, and fewer cross-seeds first.
-  Later factors (seeding time, upload) are extra score terms kept below the
-  tier steps.
+  first. Score: `tier:1` +1,000,000, `tier:2` +10,000, public −10,000,000,
+  +1 for each cross-seed group size step from 2 to 10 (`GROUP_SIZE`,
+  grouped by `release_item`; qui ignores it as a multiplier), and −size × 1e-12
+  so larger goes first among equals. So tier 3 goes first, tier 2 only when no
+  tier 3 is eligible, tier 1 last, and fewer cross-seeds first. Later factors
+  (seeding time, upload) are extra score terms kept below the tier steps.
 - **Categories = who added it**: `radarr`, `sonarr`, `autobrr`, `manual`, each
   with a `.cross` twin for qui's cross-seeds (the *arrs never see those).
   `tv` becomes `sonarr`; `Original` and uncategorized cross-seeds become
@@ -33,7 +36,8 @@ their reference.
 - Automatic Torrent Management stays off: category means owner, not location.
 - Rejected: a qui-managed SSD folder (qui sees only whole-pool free space, so
   sizing it needs manual tuning; nix decision 0007 lets spill settle on the
-  SSDs instead); a CronJob mover; tier tags that name trackers.
+  SSDs instead); a CronJob mover; tier tags that name trackers; tier prefixes
+  in tracker display names (they rename the by-tracker folders).
 
 ## Consequences
 - Alerts: pool raw free < 500 GB for 30 min (Clean isn't keeping up), SSDs
