@@ -36,6 +36,11 @@ vm:
       # templates/vmrule.yaml uses absolute free space instead.
       NodeFilesystemAlmostOutOfSpace: { enabled: false }
       NodeFilesystemSpaceFillingUp: { enabled: false }
+      # Swap is zram first (nix swap.nix), so every swap-in counts as a major
+      # page fault without touching a disk: thousands per second are normal
+      # under load. HomelabMemoryStalled in templates/vmrule.yaml measures the
+      # time tasks actually wait on memory instead.
+      NodeMemoryMajorPagesFaults: { enabled: false }
 
   # Metrics live on tier3: 1 replica and outside the R2 backup (they are
   # expendable and would blow its 10 GB cap). PV/PVC from apps/infra/storage.
