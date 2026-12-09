@@ -123,6 +123,23 @@ spec:
           labels: { severity: warning }
           annotations:
             summary: "bcachefs journal filled up and writes had to wait"
+        # Hardware errors (nix hardware-monitoring.nix: rasdaemon and PCIe AER
+        # counts), for the sync-flood resets in nix
+        # incidents/2026-12-09-sync-flood-resets.md. Corrected errors count
+        # too: they often come before a fatal one. Unclean restarts are posted
+        # to ntfy by the host itself at boot.
+        - alert: HardwareErrorsRecorded
+          expr: increase(homelab_ras_events_total[1h]) > 0 or increase(homelab_pcie_aer_errors_total[1h]) > 0
+          labels: { severity: warning }
+          annotations:
+            summary: "Hardware errors recorded: {{ "{{" }} $labels.table {{ "}}" }}{{ "{{" }} $labels.device {{ "}}" }} {{ "{{" }} $labels.severity {{ "}}" }} (+{{ "{{" }} $value {{ "}}" }}); see ras-mc-ctl --errors"
+        - alert: HbaHot
+          # The LSI SAS3008 HBA (PCI 01:00.0) runs ~60 °C here.
+          expr: node_hwmon_temp_celsius{chip="0000:00:01_1_0000:01:00_0"} > 85
+          for: 10m
+          labels: { severity: warning }
+          annotations:
+            summary: "SAS HBA at {{ "{{" }} $value {{ "}}" }} °C"
         - alert: BcachefsSsdFull
           # tier3 spill stays on the SSDs (nix decision 0007), which also hold
           # /var (k3s's datastore) and all metadata. Expected to sit well below
