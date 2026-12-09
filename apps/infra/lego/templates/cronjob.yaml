@@ -15,6 +15,10 @@ spec:
       # Keep a finished Job (and its logs) for a day, then delete it so a
       # one-off failure stops firing KubeJobFailed.
       ttlSecondsAfterFinished: 86400
+      # A run that hangs (e.g. kubectl waiting on a stalled API server) is
+      # killed before the next one is due; concurrencyPolicy Forbid would
+      # otherwise skip every later run while it hangs.
+      activeDeadlineSeconds: 840
       template:
         spec:
           restartPolicy: OnFailure

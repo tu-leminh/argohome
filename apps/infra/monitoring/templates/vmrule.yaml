@@ -63,6 +63,23 @@ spec:
           labels: { severity: warning }
           annotations:
             summary: "ipv6-prefix-sync has not succeeded for 30 min; IPv6 addresses may be stale"
+        # Jobs. A CronJob retries on its own schedule, so one failed run isn't
+        # news: alert when runs have kept failing for an hour (4 runs of a
+        # 15-min job, or the first failed run of a daily one). Failed Jobs
+        # delete themselves after a day (ttlSecondsAfterFinished).
+        - alert: HomelabCronJobFailing
+          expr: kube_cronjob_status_last_schedule_time - kube_cronjob_status_last_successful_time > 3600
+          for: 15m
+          labels: { severity: warning }
+          annotations:
+            summary: "CronJob {{ "{{" }} $labels.cronjob {{ "}}" }} has had no successful run for {{ "{{" }} $value | humanizeDuration {{ "}}" }}"
+        - alert: HomelabJobFailed
+          # One-off Jobs only; CronJob runs are covered above.
+          expr: kube_job_failed > 0 unless on(namespace, job_name) kube_job_owner{owner_kind="CronJob"}
+          for: 15m
+          labels: { severity: warning }
+          annotations:
+            summary: "Job {{ "{{" }} $labels.namespace {{ "}}" }}/{{ "{{" }} $labels.job_name {{ "}}" }} failed"
         - alert: ArgoAppUnhealthy
           expr: argocd_app_info{health_status!~"Healthy|Progressing"} == 1
           for: 15m
@@ -98,11 +115,14 @@ spec:
           labels: { severity: warning }
           annotations:
             summary: "bcachefs {{ "{{" }} $labels.type {{ "}}" }} errors on {{ "{{" }} $labels.label {{ "}}" }} ({{ "{{" }} $labels.device {{ "}}" }})"
-        - alert: BcachefsAllocationFailing
-          expr: increase(bcachefs_counter_total{counter="bucket_alloc_fail"}[15m]) > 0
+        # Not bucket_alloc_fail: it counts every full device bcachefs tries
+        # before writing to another one, which is routine when the small HDDs
+        # are full. A full journal means writes actually waited.
+        - alert: BcachefsJournalFull
+          expr: increase(bcachefs_counter_total{counter="journal_full"}[15m]) > 0
           labels: { severity: warning }
           annotations:
-            summary: "bcachefs failed to allocate buckets: the pool is starved for free space"
+            summary: "bcachefs journal filled up and writes had to wait"
         - alert: BcachefsSsdFull
           # tier3 spill stays on the SSDs (nix decision 0007), which also hold
           # /var (k3s's datastore) and all metadata. Expected to sit well below
