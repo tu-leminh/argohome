@@ -41,6 +41,9 @@ vm:
       # under load. HomelabMemoryStalled in templates/vmrule.yaml measures the
       # time tasks actually wait on memory instead.
       NodeMemoryMajorPagesFaults: { enabled: false }
+      # Fires for a day on any single failed CronJob run, even after the next
+      # run succeeds. HomelabCronJobFailing and HomelabJobFailed replace it.
+      KubeJobFailed: { enabled: false }
 
   # Metrics live on tier3: 1 replica and outside the R2 backup (they are
   # expendable and would blow its 10 GB cap). PV/PVC from apps/infra/storage.
