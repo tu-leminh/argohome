@@ -25,10 +25,24 @@ their reference.
   ≥ 10 days (public ≥ 30 min) with their cross-seeds and files, lowest score
   first. Score: `tier:1` +1,000,000, `tier:2` +10,000, public −10,000,000,
   +1 for each cross-seed group size step from 2 to 10 (`GROUP_SIZE`,
-  grouped by `release_item`; qui ignores it as a multiplier), and −size × 1e-12
-  so larger goes first among equals. So tier 3 goes first, tier 2 only when no
-  tier 3 is eligible, tier 1 last, and fewer cross-seeds first. Later factors
-  (seeding time, upload) are extra score terms kept below the tier steps.
+  grouped by `release_item`; qui ignores it as a multiplier), −1 per GB of
+  size and +1 per GB uploaded (a 20 GB torrent that uploaded 10 GB counts as
+  10 GB), and +50 each for `earned:half` and `earned:full`. So tier 3 goes
+  first, tier 2 only when no tier 3 is eligible, tier 1 last; within a tier
+  the copy still owing the most GB goes first. Later factors (seeding time)
+  are extra score terms kept below the tier steps.
+- **Upload credit across cross-seeds** (2026-12-10): Clean deletes a whole
+  cross-seed group when any one copy is picked, but upload is counted per
+  copy, so a quiet copy would take a busy sibling with it. Rules "Earned
+  half/full" (full sync, every 15 min) tag a torrent `earned:half` /
+  `earned:full` when it has uploaded ≥ 0.5× / 1× its size, or when
+  `CROSS_SEED_TAGS` (own and cross-seed tags) already has that tag; each run
+  spreads it one hop. qui's "include cross-seeds" tag option doesn't work
+  here: it groups by identical content path, and the by-tracker hardlinks
+  never share one. Upload only grows, so the tag never needs removing.
+  Rejected: delete `atomic: all` (only with keep-files mode), an "active in
+  the last N days" tag (last activity counts any transfer; 7–14 days protect
+  nearly every candidate), and a CronJob measuring upload per week.
 - **Categories = who added it**: `radarr`, `sonarr`, `autobrr`, `manual`, each
   with a `.cross` twin for qui's cross-seeds (the *arrs never see those).
   `tv` becomes `sonarr`; `Original` and uncategorized cross-seeds become
