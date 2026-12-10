@@ -26,7 +26,9 @@ vm:
       kubernetes-system-controller-manager: { enabled: false }
       kubernetes-system-scheduler: { enabled: false }
       vmcluster: { enabled: false }
-      # Heavy SLO recording rules meant for multi-node API servers.
+      # Heavy SLO recording rules meant for multi-node API servers; the 30-day
+      # availability queries also time out on tier3 HDDs (RecordingRulesError).
+      kube-apiserver-availability.rules: { enabled: false }
       kube-apiserver-burnrate.rules: { enabled: false }
       kube-apiserver-histogram.rules: { enabled: false }
       kube-apiserver-slos: { enabled: false }
