@@ -17,18 +17,20 @@ their reference.
   `RFX`, `SP`, …): qui's by-tracker hardlink folders (`/data/downloads/<name>`)
   use the same names, so tier prefixes in them would split those folders.
 - **Group tier tags**: qui rules "Tier 1/2/3" (full sync, every 15 min) tag
-  every torrent with its cross-seed group's tier: `tier:1` if the group has a
-  `ULCX` torrent, `tier:2` if `RFX` and not `ULCX`, `tier:3` otherwise. A
-  tracker changes tier by editing these three conditions; nothing else names a
-  tracker.
+  every torrent with the tiers present in its cross-seed group: `tier:1` if
+  the group has a `ULCX` torrent, `tier:2` if it has an `RFX` one (so a group
+  can carry both), `tier:3` if neither. A tracker changes tier by editing
+  these three conditions; nothing else names a tracker.
 - **Clean** (q3, every 5 min): at ≤ 500 GB free, delete torrents seeding
   ≥ 10 days (public ≥ 30 min) with their cross-seeds and files, lowest score
-  first. Score: `tier:1` +1,000,000, `tier:2` +10,000, public −10,000,000,
-  +1 for each cross-seed group size step from 2 to 10 (`GROUP_SIZE`,
-  grouped by `release_item`; qui ignores it as a multiplier), +100 for
-  `earned`, and −size × 1e-12 so larger goes first among equals. So tier 3
+  first. Score: `tier:1` +1,000,000, `tier:2` without `tier:1` +10,000,
+  `tier:1` with `tier:2` +10, public −10,000,000, +1 for each cross-seed
+  group size step from 2 to 10 (`GROUP_SIZE`, grouped by `release_item`; qui
+  ignores it as a multiplier), +100 for `earned`, and −size × 1e-12 so larger
+  goes first among equals. So tier 3
   goes first, tier 2 only when no tier 3 is eligible, tier 1 last; within any
-  tier, paid-off groups go last, then fewer cross-seeds first. Later factors
+  tier, paid-off groups go last, then groups without a lower-tier copy (ULCX
+  alone before ULCX + RFX), then fewer cross-seeds first. Later factors
   (seeding time) are extra score terms kept below the tier steps.
 - **Upload credit across cross-seeds** (2026-12-10): Clean deletes a whole
   cross-seed group when any one copy is picked, but upload is counted per
