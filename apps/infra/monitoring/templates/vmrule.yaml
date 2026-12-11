@@ -141,10 +141,10 @@ spec:
           annotations:
             summary: "SAS HBA at {{ "{{" }} $value {{ "}}" }} °C"
         - alert: BcachefsSsdFull
-          # tier3 spill stays on the SSDs (nix decision 0007), which also hold
+          # tier3 spill stays on the SSDs (nix decision 0008), which also hold
           # /var (k3s's datastore) and all metadata. Expected to sit well below
           # 500 GB once the pool is full; 100 GB is where /var is at risk.
-          expr: sum(bcachefs_device_free_bytes{label=~"ssd.*"}) < 100e9
+          expr: sum(bcachefs_device_free_bytes{label=~"pool[.]ssd[.].*"}) < 100e9
           for: 15m
           labels: { severity: critical }
           annotations:
