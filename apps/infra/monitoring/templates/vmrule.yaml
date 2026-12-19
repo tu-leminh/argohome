@@ -140,6 +140,22 @@ spec:
           labels: { severity: warning }
           annotations:
             summary: "SAS HBA at {{ "{{" }} $value {{ "}}" }} °C"
+        - alert: CpuHot
+          # Tctl of the Ryzen 5 PRO 8605GE; AMD's limit is 95 °C. The quiet
+          # fan curve (nix fans.nix) only reaches full speed at 90.
+          expr: node_hwmon_temp_celsius{chip="pci0000:00_0000:00:18_3", sensor="temp1"} > 90
+          for: 10m
+          labels: { severity: warning }
+          annotations:
+            summary: "CPU at {{ "{{" }} $value {{ "}}" }} °C"
+        - alert: FanStopped
+          # fan2 is the CPU fan, fan4 and fan5 the HDD fans. They never drop
+          # below ~450 RPM (nix fans.nix), so 0 means dead or unplugged.
+          expr: node_hwmon_fan_rpm{chip=~"platform_nct6775_.*", sensor=~"fan[245]"} == 0
+          for: 5m
+          labels: { severity: critical }
+          annotations:
+            summary: "{{ "{{" }} $labels.sensor {{ "}}" }} reads 0 RPM"
         - alert: BcachefsSsdFull
           # tier3 spill stays on the SSDs (nix decision 0008), which also hold
           # /var (k3s's datastore) and all metadata. Expected to sit well below
