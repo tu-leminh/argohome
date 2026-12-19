@@ -35,6 +35,7 @@ disks:
   - { name: nvme0 · Crucial P3 2TB, description: NVMe · pool.ssd.nvme0, serial: 2350E88850A3, kind: ssd, nvme: true }
   - { name: nvme1 · Samsung 128GB, description: NVMe · pool.ssd.nvme1, serial: S347NY0HB00581, kind: ssd, nvme: true }
   - { name: ssd0 · WD Blue 500GB, description: SATA SSD · pool.ssd.ssd0, serial: 2013BV468107, kind: ssd }
+  - { name: ssd1 · KingDian 120GB, description: mSATA SSD · pool.ssd.ssd1, serial: "2019091100618", kind: ssd }
 
 
 # Homepage configuration. Widgets talk to the apps over cluster DNS. API keys
@@ -328,8 +329,11 @@ config:
               url: http://vmsingle-vm.infra.svc:8428
               refreshInterval: 60000
               metrics:
-                - label: IO errors
-                  query: sum(bcachefs_device_io_errors_total) or vector(0)
+                # The counters are lifetime totals. max by (dev, type) first: a
+                # new exporter pod starts new series, and increase() on those
+                # misses the errors in between.
+                - label: IO errors 24h
+                  query: sum(increase((max by (dev, type) (bcachefs_device_io_errors_total))[24h:5m])) or vector(0)
                   format: { type: number }
                 - label: Disks not rw
                   query: count(bcachefs_device_state{state!="rw"} == 1) or vector(0)
