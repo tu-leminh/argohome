@@ -59,7 +59,7 @@ their reference.
   ~230 GB to the SSDs in an hour. About 2,300 cross-seed files converted then
   stay reflinks; converting them back would cost the same again.
 - Rejected: a qui-managed SSD folder (qui sees only whole-pool free space, so
-  sizing it needs manual tuning; nix decision 0007 lets spill settle on the
+  sizing it needs manual tuning; nix decision 0008 lets spill settle on the
   SSDs instead); a CronJob mover; tier tags that name trackers; tier prefixes
   in tracker display names (they rename the by-tracker folders).
 
