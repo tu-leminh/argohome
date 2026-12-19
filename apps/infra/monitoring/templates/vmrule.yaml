@@ -141,8 +141,8 @@ spec:
           annotations:
             summary: "SAS HBA at {{ "{{" }} $value {{ "}}" }} °C"
         - alert: CpuHot
-          # Tctl of the Ryzen 5 PRO 8605GE; AMD's limit is 95 °C. The quiet
-          # fan curve (nix fans.nix) only reaches full speed at 90.
+          # Tctl of the Ryzen 5 PRO 8605GE; AMD's limit is 95 °C. The fans are
+          # at full speed from 87 (nix fans.nix), so this means they can't keep up.
           expr: node_hwmon_temp_celsius{chip="pci0000:00_0000:00:18_3", sensor="temp1"} > 90
           for: 10m
           labels: { severity: warning }
