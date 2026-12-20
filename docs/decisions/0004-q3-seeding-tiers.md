@@ -16,21 +16,24 @@ their reference.
 - **Tracker tags** stay the plain display names from "Tag tracker" (`ULCX`,
   `RFX`, `SP`, …): qui's by-tracker hardlink folders (`/data/downloads/<name>`)
   use the same names, so tier prefixes in them would split those folders.
-- **Group tier tags**: qui rules "Tier 1/2/3" (full sync, every 15 min) tag
-  every torrent with the tiers present in its cross-seed group: `tier:1` if
-  the group has a `ULCX` torrent, `tier:2` if it has an `RFX` one (so a group
-  can carry both), `tier:3` if neither. A tracker changes tier by editing
-  these three conditions; nothing else names a tracker.
-- **Clean** (q3, every 5 min): at ≤ 500 GB free, delete torrents seeding
+- **Group tier tags** (one per group since 2026-12-20): qui rules "Tier 1/2/3"
+  (full sync, every 15 min) tag every torrent with the best tier in its
+  cross-seed group: `tier:1` if the group has a `ULCX` torrent, else `tier:2`
+  if it has an `RFX` one, else `tier:3`. Tier 2 and 3 test the group's tier
+  tags (`tier:2` = `RFX` and no `tier:1`; `tier:3` = no `tier:1` or
+  `tier:2`), so each tracker is named once, in its own tier's rule, and adding
+  one edits only that rule. They read the tags of the previous run, so a new
+  group settles within two runs; Clean waits 10 days anyway. Earlier a group
+  could carry both `tier:1` and `tier:2`, which took two extra score terms
+  and named each tier 1 tracker in two rules.
+- **Clean** (q3, every 5 min): at ≤ 700 GiB free, delete torrents seeding
   ≥ 10 days (public ≥ 30 min) with their cross-seeds and files, lowest score
-  first. Score: `tier:1` +1,000,000, `tier:2` without `tier:1` +10,000,
-  `tier:1` with `tier:2` +10, public −10,000,000, +1 for each cross-seed
-  group size step from 2 to 10 (`GROUP_SIZE`, grouped by `release_item`; qui
-  ignores it as a multiplier), +100 for `earned`, and −size × 1e-12 so larger
-  goes first among equals. So tier 3
-  goes first, tier 2 only when no tier 3 is eligible, tier 1 last; within any
-  tier, paid-off groups go last, then groups without a lower-tier copy (ULCX
-  alone before ULCX + RFX), then fewer cross-seeds first. Later factors
+  first. Score: `tier:1` +1,000,000, `tier:2` +10,000, public −10,000,000,
+  +1 for each cross-seed group size step from 2 to 10 (`GROUP_SIZE`, grouped
+  by `release_item`; qui ignores it as a multiplier), +100 for `earned`, and
+  −size × 1e-12 so larger goes first among equals. So tier 3 goes first,
+  tier 2 only when no tier 3 is eligible, tier 1 last; within any tier,
+  paid-off groups go last, then fewer cross-seeds first. Later factors
   (seeding time) are extra score terms kept below the tier steps.
 - **Upload credit across cross-seeds** (2026-12-10): Clean deletes a whole
   cross-seed group when any one copy is picked, but upload is counted per
