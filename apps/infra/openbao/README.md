@@ -63,7 +63,7 @@ effect.
 | `secret/homelab/ntfy-admin` | `infra/ntfy-admin` (`username`, `password` for the ntfy web app) | `apps/infra/secrets` |
 | `secret/homelab/ntfy-publisher` | `infra/ntfy-publisher` (`token`) | `apps/infra/secrets` |
 | `secret/homelab/ntfy-reader` | `infra/ntfy-reader` (`token`) | `apps/infra/secrets` |
-| `secret/homelab/qui` | not synced (`API_KEY`, qui key "claude": instances read, automations write, for editing qui rules by API) | none |
+| `secret/homelab/qui` | not synced (`API_KEY`, qui key "claude": instances, automations, torrents and cross-seed write, indexers read; for qui rules, q3 settings and adding torrents by API) | none |
 
 To add or rotate one, log in as `admin` (above) and
 `bao kv put -mount=secret homelab/<name> KEY=value ...` (or pipe JSON to `-`
