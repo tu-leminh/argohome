@@ -47,7 +47,13 @@ spec:
           annotations:
             summary: "No successful R2 backup for {{ "{{" }} $value | humanizeDuration {{ "}}" }}"
         - alert: BackupFailed
-          expr: kube_job_status_failed{namespace="infra", job_name=~"r2-backup.*"} > 0
+          # Only failures newer than the last success: the CronJob keeps
+          # failed Jobs around (failedJobsHistoryLimit), which kept this
+          # firing after later runs succeeded.
+          expr: |
+            kube_job_status_failed{namespace="infra", job_name=~"r2-backup.*"} > 0
+              and on(job_name) kube_job_status_start_time{namespace="infra", job_name=~"r2-backup.*"}
+                > scalar(max(kube_cronjob_status_last_successful_time{namespace="infra", cronjob="r2-backup"}))
           labels: { severity: critical }
           annotations:
             summary: "Backup job {{ "{{" }} $labels.job_name {{ "}}" }} failed; see its logs"
