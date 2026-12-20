@@ -1,0 +1,154 @@
+{
+  "uid": "temperatures",
+  "title": "Temperatures",
+  "description": "Every temperature sensor worth reading, plus the fans that follow the CPU (nix fans.nix). Disks are named by their bcachefs pool label.",
+  "tags": [
+    "homelab",
+    "hardware"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "refresh": "1m",
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "templating": {
+    "list": []
+  },
+  "panels": [
+    {
+      "type": "bargauge",
+      "title": "Now",
+      "description": "Yellow and red per component, at or below its alert: HDDs 50/55 °C (SmartTemperatureHigh 55, rated 60), NVMe and SATA SSDs 60/70 (alert 70 for NVMe), CPU and iGPU 80/90 (CpuHot 90, AMD limit 95), HBA 75/85 (HbaHot 85), RAM 70/85, board 50/60.",
+      "gridPos": { "x": 0, "y": 0, "w": 24, "h": 9 },
+      "datasource": { "type": "prometheus", "uid": "VictoriaMetrics" },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "minVizHeight": 16,
+        "maxVizHeight": 24,
+        "namePlacement": "left",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "min": 20,
+          "max": 100,
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 60 },
+              { "color": "red", "value": 70 }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byRegexp", "options": "^hdd.*" },
+            "properties": [
+              { "id": "thresholds", "value": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "yellow", "value": 50 }, { "color": "red", "value": 55 } ] } }
+            ]
+          },
+          {
+            "matcher": { "id": "byRegexp", "options": "^(CPU|iGPU)$" },
+            "properties": [
+              { "id": "thresholds", "value": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "yellow", "value": 80 }, { "color": "red", "value": 90 } ] } }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "HBA" },
+            "properties": [
+              { "id": "thresholds", "value": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "yellow", "value": 75 }, { "color": "red", "value": 85 } ] } }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "RAM" },
+            "properties": [
+              { "id": "thresholds", "value": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "yellow", "value": 70 }, { "color": "red", "value": 85 } ] } }
+            ]
+          },
+          {
+            "matcher": { "id": "byRegexp", "options": "^Board.*" },
+            "properties": [
+              { "id": "thresholds", "value": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "yellow", "value": 50 }, { "color": "red", "value": 60 } ] } }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        { "refId": "A", "instant": true, "range": false, "legendFormat": "CPU", "expr": "max(node_hwmon_temp_celsius and on(chip) node_hwmon_chip_names{chip_name=\"k10temp\"})" },
+        { "refId": "B", "instant": true, "range": false, "legendFormat": "iGPU", "expr": "max(node_hwmon_temp_celsius and on(chip) node_hwmon_chip_names{chip_name=\"amdgpu\"})" },
+        { "refId": "C", "instant": true, "range": false, "legendFormat": "HBA", "expr": "max(node_hwmon_temp_celsius and on(chip) node_hwmon_chip_names{chip_name=\"mpt3sas\"})" },
+        { "refId": "D", "instant": true, "range": false, "legendFormat": "RAM", "expr": "max(node_hwmon_temp_celsius and on(chip) node_hwmon_chip_names{chip_name=\"spd5118\"})" },
+        { "refId": "E", "instant": true, "range": false, "legendFormat": "Board (SYSTIN)", "expr": "max(node_hwmon_temp_celsius and on(chip, sensor) node_hwmon_sensor_label{label=\"SYSTIN\"})" },
+        { "refId": "F", "instant": true, "range": false, "legendFormat": "Board (CPUTIN)", "expr": "max(node_hwmon_temp_celsius and on(chip, sensor) node_hwmon_sensor_label{label=\"CPUTIN\"})" },
+        { "refId": "G", "instant": true, "range": false, "legendFormat": "{{name}} · {{model_name}}", "expr": "sort_by_label(max by (device, model_name) (smartctl_device_temperature{temperature_type=\"current\"} * on(device) group_left(model_name) max by (device, model_name) (smartctl_device)) * on(device) group_left(name) max by (device, name) (label_replace(label_replace(bcachefs_device_info, \"device\", \"$1\", \"device\", \"(sd[a-z]+|nvme[0-9]+).*\"), \"name\", \"$1\", \"label\", \"pool[.][a-z]+[.](.*)\")) or on(device) label_replace(max by (device, model_name) (smartctl_device_temperature{temperature_type=\"current\"} * on(device) group_left(model_name) max by (device, model_name) (smartctl_device)), \"name\", \"$1\", \"device\", \"(.*)\"), \"name\")" }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Chips",
+      "gridPos": { "x": 0, "y": 9, "w": 12, "h": 9 },
+      "datasource": { "type": "prometheus", "uid": "VictoriaMetrics" },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["min", "mean", "max", "lastNotNull"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "fieldConfig": {
+        "defaults": { "unit": "celsius", "decimals": 0, "custom": { "lineWidth": 1, "fillOpacity": 0, "showPoints": "never" } },
+        "overrides": []
+      },
+      "targets": [
+        { "refId": "A", "legendFormat": "CPU", "expr": "max(node_hwmon_temp_celsius and on(chip) node_hwmon_chip_names{chip_name=\"k10temp\"})" },
+        { "refId": "B", "legendFormat": "iGPU", "expr": "max(node_hwmon_temp_celsius and on(chip) node_hwmon_chip_names{chip_name=\"amdgpu\"})" },
+        { "refId": "C", "legendFormat": "HBA", "expr": "max(node_hwmon_temp_celsius and on(chip) node_hwmon_chip_names{chip_name=\"mpt3sas\"})" },
+        { "refId": "D", "legendFormat": "RAM", "expr": "max(node_hwmon_temp_celsius and on(chip) node_hwmon_chip_names{chip_name=\"spd5118\"})" },
+        { "refId": "E", "legendFormat": "Board (SYSTIN)", "expr": "max(node_hwmon_temp_celsius and on(chip, sensor) node_hwmon_sensor_label{label=\"SYSTIN\"})" },
+        { "refId": "F", "legendFormat": "Board (CPUTIN)", "expr": "max(node_hwmon_temp_celsius and on(chip, sensor) node_hwmon_sensor_label{label=\"CPUTIN\"})" }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Disks",
+      "gridPos": { "x": 12, "y": 9, "w": 12, "h": 9 },
+      "datasource": { "type": "prometheus", "uid": "VictoriaMetrics" },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["min", "mean", "max", "lastNotNull"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "fieldConfig": {
+        "defaults": { "unit": "celsius", "decimals": 0, "custom": { "lineWidth": 1, "fillOpacity": 0, "showPoints": "never" } },
+        "overrides": []
+      },
+      "targets": [
+        { "refId": "A", "legendFormat": "{{name}} · {{model_name}}", "expr": "max by (device, model_name) (smartctl_device_temperature{temperature_type=\"current\"} * on(device) group_left(model_name) max by (device, model_name) (smartctl_device)) * on(device) group_left(name) max by (device, name) (label_replace(label_replace(bcachefs_device_info, \"device\", \"$1\", \"device\", \"(sd[a-z]+|nvme[0-9]+).*\"), \"name\", \"$1\", \"label\", \"pool[.][a-z]+[.](.*)\")) or on(device) label_replace(max by (device, model_name) (smartctl_device_temperature{temperature_type=\"current\"} * on(device) group_left(model_name) max by (device, model_name) (smartctl_device)), \"name\", \"$1\", \"device\", \"(.*)\")" }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Fans",
+      "description": "All three follow the CPU temperature in the fan chip (nix fans.nix); about 450 RPM is the floor.",
+      "gridPos": { "x": 0, "y": 18, "w": 24, "h": 7 },
+      "datasource": { "type": "prometheus", "uid": "VictoriaMetrics" },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "right", "calcs": ["min", "max", "lastNotNull"] },
+        "tooltip": { "mode": "multi", "sort": "none" }
+      },
+      "fieldConfig": {
+        "defaults": { "unit": "rotrpm", "decimals": 0, "min": 0, "custom": { "lineWidth": 1, "fillOpacity": 0, "showPoints": "never" } },
+        "overrides": []
+      },
+      "targets": [
+        { "refId": "A", "legendFormat": "CPU fan", "expr": "max(node_hwmon_fan_rpm{sensor=\"fan2\"} and on(chip) node_hwmon_chip_names{chip_name=\"nct6799\"})" },
+        { "refId": "B", "legendFormat": "HDD fan (header 4)", "expr": "max(node_hwmon_fan_rpm{sensor=\"fan4\"} and on(chip) node_hwmon_chip_names{chip_name=\"nct6799\"})" },
+        { "refId": "C", "legendFormat": "HDD fan (header 5)", "expr": "max(node_hwmon_fan_rpm{sensor=\"fan5\"} and on(chip) node_hwmon_chip_names{chip_name=\"nct6799\"})" }
+      ]
+    }
+  ]
+}
