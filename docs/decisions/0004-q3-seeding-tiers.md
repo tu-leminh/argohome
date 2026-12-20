@@ -26,15 +26,22 @@ their reference.
   group settles within two runs; Clean waits 10 days anyway. Earlier a group
   could carry both `tier:1` and `tier:2`, which took two extra score terms
   and named each tier 1 tracker in two rules.
-- **Clean** (q3, every 5 min): at ≤ 700 GiB free, delete torrents seeding
-  ≥ 10 days (public ≥ 30 min) with their cross-seeds and files, lowest score
-  first. Score: `tier:1` +1,000,000, `tier:2` +10,000, public −10,000,000,
+- **Clean** (q3, every 5 min): at ≤ 700 GiB free, delete tier 2 and tier 3
+  torrents seeding ≥ 10 days (public ≥ 30 min) with their cross-seeds and
+  files, lowest score first. Score: `tier:2` +10,000, public −10,000,000,
   +1 for each cross-seed group size step from 2 to 10 (`GROUP_SIZE`, grouped
   by `release_item`; qui ignores it as a multiplier), +100 for `earned`, and
   −size × 1e-12 so larger goes first among equals. So tier 3 goes first,
-  tier 2 only when no tier 3 is eligible, tier 1 last; within any tier,
-  paid-off groups go last, then fewer cross-seeds first. Later factors
-  (seeding time) are extra score terms kept below the tier steps.
+  tier 2 only when no tier 3 is eligible; within a tier, paid-off groups go
+  last, then fewer cross-seeds first. Later factors (seeding time) are extra
+  score terms kept below the tier steps.
+- **Tier 1 is never deleted; downloads slow down instead** (2026-12-21):
+  Clean deleting 69 ULCX torrents at 10 days on 12-14/15 cost hit-and-runs
+  and ULCX download rights. When only tier 1 is left, free space falls below
+  Clean's line; rule "Space hold" then limits each unfinished torrent to
+  256 KiB/s at ≤ 650 GiB free, and "Space ok" lifts the limit (0) above
+  700 GiB, once Clean has tier 2 or 3 to delete again. The gap between the
+  two keeps the limit from flapping; qui never reverts a limit by itself.
 - **Upload credit across cross-seeds** (2026-12-10): Clean deletes a whole
   cross-seed group when any one copy is picked, but upload is counted per
   copy, so a quiet copy would take a busy sibling with it. Rule "Earned"
@@ -67,6 +74,7 @@ their reference.
   in tracker display names (they rename the by-tracker folders).
 
 ## Consequences
-- Alerts: pool raw free < 500 GB for 30 min (Clean isn't keeping up), SSDs
+- Alerts: pool raw free < 500 GB for 30 min (Clean isn't keeping up, or
+  only tier 1 is left and downloads are held), SSDs
   < 100 GB free (/var at risk).
 - Older autobrr races that were filed under `Original` now show as `manual`.
