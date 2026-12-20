@@ -27,9 +27,12 @@ their reference.
   can't be merged into one.
 - **Clean** (q3, every 5 min): at ≤ 700 GiB free, delete torrents without
   `tier:1` seeding ≥ 10 days (public ≥ 30 min) with their cross-seeds and
-  files, lowest score first. Score: `tier:2` +10,000, public −10,000,000, and
-  −size × 1e-12 so larger goes first among equals. So public goes first, then
-  tier 3, then tier 2.
+  files, lowest score first. Score: `tier:2` +10,000, public −10,000,000,
+  +1 for each cross-seed group size step from 2 to 8 (`GROUP_SIZE`, grouped
+  by `release_item`; qui ignores it as a multiplier, and no group has more
+  than 8 copies), and −size × 1e-12 so larger goes first among equals. So
+  public goes first, then tier 3, then tier 2; within a tier, the group with
+  more cross-seeds survives.
 - **Tier 1 is never deleted; downloads slow down instead** (2026-12-21):
   Clean deleting 69 ULCX torrents at 10 days on 12-14/15 cost hit-and-runs
   and ULCX download rights. When only tier 1 is left, free space falls below
@@ -38,10 +41,8 @@ their reference.
   700 GiB, once Clean has tier 2 or 3 to delete again. The gap between the
   two keeps the limit from flapping; qui never reverts a limit by itself.
 - **Dropped 2026-12-21**, for fewer rules: the `tier:3` tag (Clean only
-  needs "not tier 1"), the "Earned" rule and its `earned` tag (paid-off
-  groups kept longer), and the cross-seed count in Clean's score (nine
-  `GROUP_SIZE` terms, since qui won't multiply by it). Within a tier, Clean
-  now goes by size alone.
+  needs "not tier 1"), and the "Earned" rule and its `earned` tag (paid-off
+  groups kept longer).
 - **Categories = who added it**: `radarr`, `sonarr`, `autobrr`, `manual`, each
   with a `.cross` twin for qui's cross-seeds (the *arrs never see those).
   `tv` becomes `sonarr`; `Original` and uncategorized cross-seeds become
