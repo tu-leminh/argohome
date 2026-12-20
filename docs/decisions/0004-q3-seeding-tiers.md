@@ -16,25 +16,23 @@ their reference.
 - **Tracker tags** stay the plain display names from "Tag tracker" (`ULCX`,
   `RFX`, `SP`, …): qui's by-tracker hardlink folders (`/data/downloads/<name>`)
   use the same names, so tier prefixes in them would split those folders.
-- **Group tier tags** (one per group since 2026-12-20): qui rules "Tier 1/2/3"
-  (full sync, every 15 min) tag every torrent with the best tier in its
-  cross-seed group: `tier:1` if the group has a `ULCX` torrent, else `tier:2`
-  if it has an `RFX` one, else `tier:3`. Tier 2 and 3 test the group's tier
-  tags (`tier:2` = `RFX` and no `tier:1`; `tier:3` = no `tier:1` or
-  `tier:2`), so each tracker is named once, in its own tier's rule, and adding
-  one edits only that rule. They read the tags of the previous run, so a new
-  group settles within two runs; Clean waits 10 days anyway. Earlier a group
-  could carry both `tier:1` and `tier:2`, which took two extra score terms
-  and named each tier 1 tracker in two rules.
-- **Clean** (q3, every 5 min): at ≤ 700 GiB free, delete tier 2 and tier 3
-  torrents seeding ≥ 10 days (public ≥ 30 min) with their cross-seeds and
+- **Group tier tags** (one per group since 2026-12-20): qui rules "Tier 1"
+  and "Tier 2" (full sync, every 15 min) tag every torrent with the best tier
+  in its cross-seed group: `tier:1` if the group has a `ULCX` torrent, else
+  `tier:2` if it has an `RFX` one. No tier tag means tier 3. Tier 2 tests
+  the group's tier tag (`RFX` and no `tier:1`), so each tracker is named once,
+  in its own tier's rule, and adding one edits only that rule. It reads the
+  tags of the previous run, so a new group settles within two runs; Clean
+  waits 10 days anyway. qui needs one rule per condition, so the tag rules
+  can't be merged into one.
+- **Clean** (q3, every 5 min): at ≤ 700 GiB free, delete torrents without
+  `tier:1` seeding ≥ 10 days (public ≥ 30 min) with their cross-seeds and
   files, lowest score first. Score: `tier:2` +10,000, public −10,000,000,
-  +1 for each cross-seed group size step from 2 to 10 (`GROUP_SIZE`, grouped
-  by `release_item`; qui ignores it as a multiplier), +100 for `earned`, and
-  −size × 1e-12 so larger goes first among equals. So tier 3 goes first,
-  tier 2 only when no tier 3 is eligible; within a tier, paid-off groups go
-  last, then fewer cross-seeds first. Later factors (seeding time) are extra
-  score terms kept below the tier steps.
+  +1 for each cross-seed group size step from 2 to 8 (`GROUP_SIZE`, grouped
+  by `release_item`; qui ignores it as a multiplier, and no group has more
+  than 8 copies), and −size × 1e-12 so larger goes first among equals. So
+  public goes first, then tier 3, then tier 2; within a tier, the group with
+  more cross-seeds survives.
 - **Tier 1 is never deleted; downloads slow down instead** (2026-12-21):
   Clean deleting 69 ULCX torrents at 10 days on 12-14/15 cost hit-and-runs
   and ULCX download rights. When only tier 1 is left, free space falls below
@@ -42,20 +40,9 @@ their reference.
   256 KiB/s at ≤ 650 GiB free, and "Space ok" lifts the limit (0) above
   700 GiB, once Clean has tier 2 or 3 to delete again. The gap between the
   two keeps the limit from flapping; qui never reverts a limit by itself.
-- **Upload credit across cross-seeds** (2026-12-10): Clean deletes a whole
-  cross-seed group when any one copy is picked, but upload is counted per
-  copy, so a quiet copy would take a busy sibling with it. Rule "Earned"
-  (full sync, every 15 min) tags a torrent `earned` when it has paid off its
-  space (uploaded ≥ its size), or when `CROSS_SEED_TAGS` (own and cross-seed
-  tags) already has `earned`; each run spreads it one hop. qui's "include
-  cross-seeds" tag option doesn't work here: it groups by identical content
-  path, and the by-tracker hardlinks never share one. Upload only grows, so
-  the tag never needs removing. Rejected: a per-GB offset (size − uploaded)
-  with half/full tags, tried the same day (two rules and four score terms for
-  a factor where 1.91 TB of candidates had uploaded 0.07 TB); delete
-  `atomic: all` (only with keep-files mode); an "active in the last N days"
-  tag (last activity counts any transfer; 7–14 days protect nearly every
-  candidate); a CronJob measuring upload per week.
+- **Dropped 2026-12-21**, for fewer rules: the `tier:3` tag (Clean only
+  needs "not tier 1"), and the "Earned" rule and its `earned` tag (paid-off
+  groups kept longer).
 - **Categories = who added it**: `radarr`, `sonarr`, `autobrr`, `manual`, each
   with a `.cross` twin for qui's cross-seeds (the *arrs never see those).
   `tv` becomes `sonarr`; `Original` and uncategorized cross-seeds become
