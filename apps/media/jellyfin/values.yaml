@@ -7,7 +7,12 @@ jellyfin:
     TZ: Etc/UTC
     PUID: 1000
     PGID: 1000
-  
+    # Burned-in text subtitles are drawn with the container's fonts, which
+    # are DejaVu only: Chinese, Japanese and Korean came out as boxes. This
+    # linuxserver mod installs Noto CJK at container start.
+    DOCKER_MODS: linuxserver/mods:universal-package-install
+    INSTALL_PACKAGES: fonts-noto-cjk
+
   service:
     type: LoadBalancer
     loadBalancerIP: 10.0.1.7
