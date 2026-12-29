@@ -1,6 +1,6 @@
 # 0001. One ntfy topic for every notification
 
-Date: 2026-12-01 · Status: accepted · Refs: argohome#62, nix#37
+Date: 2026-12-01 · Status: superseded by 0005 · Refs: argohome#62, nix#37
 
 ## Context
 Notifications were split over several topics, and alerts were verbose. Access

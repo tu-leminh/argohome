@@ -25,8 +25,8 @@ its own AGENTS.md and docs.
   files, issues or PRs. Secrets live in OpenBao (`apps/infra/secrets`).
 - Changes go through a branch and a squash-merged PR; Argo CD syncs `main`.
   Check charts with `helm template apps/<category>/<app>` first.
-- Notifications: one ntfy topic, `homelab`, with priority set by the sender
-  and short titles (decision 0001).
+- Notifications: private Discord server split into `#alerts`, `#ops`, and
+  `#media` with per-channel webhooks and a read-only bot (decision 0005).
 
 ## Gotchas
 

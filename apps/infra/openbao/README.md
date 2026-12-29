@@ -59,10 +59,8 @@ effect.
 | `secret/homelab/tailscale` | `infra/tailscale-secret` | `apps/infra/secrets` |
 | `secret/homelab/slskd` | `media/media-slskd-secret` | `apps/media/slskd` |
 | `secret/homelab/homepage` | `infra/homepage-secret` | `apps/infra/secrets` |
-| `secret/homelab/ntfy-server` | `infra/ntfy-server` (`NTFY_AUTH_USERS`, `NTFY_AUTH_TOKENS`, `NTFY_WEB_PUSH_PUBLIC_KEY`, `NTFY_WEB_PUSH_PRIVATE_KEY`) | `apps/infra/secrets` |
-| `secret/homelab/ntfy-admin` | `infra/ntfy-admin` (`username`, `password` for the ntfy web app) | `apps/infra/secrets` |
-| `secret/homelab/ntfy-publisher` | `infra/ntfy-publisher` (`token`) | `apps/infra/secrets` |
-| `secret/homelab/ntfy-reader` | `infra/ntfy-reader` (`token`) | `apps/infra/secrets` |
+| `secret/homelab/discord-webhook` | `infra/discord-webhook` (`alerts`, `ops`, `media` webhook URLs) | `apps/infra/secrets` |
+| `secret/homelab/discord-reader` | `infra/discord-reader` (`bot_token`, `alerts_channel_id`, `ops_channel_id`, `media_channel_id`) | `apps/infra/secrets` |
 | `secret/homelab/qui` | not synced (`API_KEY`, qui key "claude": instances, automations, torrents and cross-seed write, indexers read; for qui rules, q3 settings and adding torrents by API) | none |
 
 To add or rotate one, log in as `admin` (above) and
