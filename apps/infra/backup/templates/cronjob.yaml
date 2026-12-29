@@ -16,10 +16,9 @@ containers:
       privileged: true
     env:
       - { name: HOST_ROOT, value: {{ .root.Values.hostRoot | quote }} }
-      - { name: NTFY_URL, value: {{ .root.Values.ntfyURL | quote }} }
-      - name: NTFY_TOKEN
+      - name: DISCORD_WEBHOOK_URL
         valueFrom:
-          secretKeyRef: { name: ntfy-publisher, key: token, optional: true }
+          secretKeyRef: { name: discord-webhook, key: ops, optional: true }
       - { name: PATHS, value: {{ join " " .root.Values.paths | quote }} }
       - { name: EXCLUDE, value: {{ join " " (.root.Values.exclude | default list) | quote }} }
       - { name: KEEP, value: {{ .root.Values.keep | quote }} }

@@ -127,10 +127,9 @@ if [ "$now" -gt "$WARN_AT" ]; then
   echo "WARNING: bucket at $now bytes, close to the free tier; fewer than $KEEP archives may fit" >&2
 fi
 
-# Success notice to ntfy (best effort; a failed run alerts instead).
-if [ -n "${NTFY_URL:-}" ] && [ -n "${NTFY_TOKEN:-}" ]; then
-  wget -q -O /dev/null --header "Authorization: Bearer $NTFY_TOKEN" \
-    --header "Title: Backup OK" --header "Priority: low" --header "Tags: floppy_disk" \
-    --post-data "$name: $((size / 1048576)) MiB; bucket $((now / 1048576)) MiB, $used Class A ops this month" \
-    "$NTFY_URL" || echo "could not notify ntfy" >&2
+# Success notice to Discord #ops (best effort; a failed run alerts instead).
+if [ -n "${DISCORD_WEBHOOK_URL:-}" ]; then
+  curl -fsS -o /dev/null -H "Content-Type: application/json" \
+    -d "{\"content\":\"💾 **Backup OK** — $name: $((size / 1048576)) MiB; bucket $((now / 1048576)) MiB, $used Class A ops this month\"}" \
+    "$DISCORD_WEBHOOK_URL" || echo "could not notify Discord" >&2
 fi

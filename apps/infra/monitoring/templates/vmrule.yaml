@@ -133,7 +133,7 @@ spec:
         # counts), for the sync-flood resets in nix
         # incidents/2026-12-09-sync-flood-resets.md. Corrected errors count
         # too: they often come before a fatal one. Unclean restarts are posted
-        # to ntfy by the host itself at boot.
+        # to Discord (#alerts) by the host itself at boot.
         - alert: HardwareErrorsRecorded
           expr: increase(homelab_ras_events_total[1h]) > 0 or increase(homelab_pcie_aer_errors_total[1h]) > 0
           labels: { severity: warning }

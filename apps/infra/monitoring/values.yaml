@@ -81,19 +81,18 @@ vm:
         requests: { cpu: 10m, memory: 32Mi }
         limits: { memory: 128Mi }
 
-  # Alerts go to the self-hosted ntfy (apps/infra/ntfy), topic `homelab`,
-  # shaped by its `alert` template (short title, one line per alert, priority
-  # by severity). The publisher token comes from Secret `ntfy-publisher`,
-  # which the operator mounts under /etc/vm/secrets/.
+  # Alerts go to Discord #alerts via native discord_configs. The webhook URL
+  # comes from Secret `discord-webhook` (key `alerts`), which the operator
+  # mounts under /etc/vm/secrets/.
   alertmanager:
     spec:
-      secrets: [ntfy-publisher]
+      secrets: [discord-webhook]
       resources:
         requests: { cpu: 10m, memory: 32Mi }
         limits: { memory: 128Mi }
     config:
       route:
-        receiver: ntfy
+        receiver: discord
         group_by: [alertname]
         group_wait: 30s
         group_interval: 5m
@@ -107,16 +106,21 @@ vm:
             receiver: blackhole
       receivers:
         - name: blackhole
-        - name: ntfy
-          # ntfy rejects a templated message over 4 KB (HTTP 400), so a
-          # group of many alerts is cut to the first few.
-          webhook_configs:
-            - url: http://ntfy.infra.svc/homelab?template=alert
-              http_config:
-                authorization:
-                  credentials_file: /etc/vm/secrets/ntfy-publisher/token
+        - name: discord
+          discord_configs:
+            - webhook_url_file: /etc/vm/secrets/discord-webhook/alerts
               send_resolved: true
-              max_alerts: 5
+              title: '{{ if eq .Status "firing" }}🔴{{ else }}✅{{ end }} {{ .CommonLabels.alertname }}{{ if gt (len .Alerts) 1 }} ×{{ len .Alerts }}{{ end }}'
+              message: >-
+                {{- range $i, $a := .Alerts -}}
+                {{- if lt $i 5 -}}
+                {{- if $i }}{{ "\n" }}{{ end -}}
+                {{- $s := or $a.Annotations.summary $a.Annotations.description $a.Labels.alertname -}}
+                {{- $t := or $a.Labels.device $a.Labels.job_name $a.Labels.pod $a.Labels.deployment $a.Labels.name -}}
+                {{ $s }}{{ if $t }} ({{ $t }}){{ end }}
+                {{- end -}}
+                {{- end -}}
+                {{- if gt (len .Alerts) 5 }}{{ "\n" }}… and {{ len .Alerts }} total{{ end -}}
 
   grafana:
     fullnameOverride: grafana

@@ -156,9 +156,7 @@ config:
                 - { type: radarr, service_group: Media, service_name: Radarr }
                 - { type: lidarr, service_group: Media, service_name: Lidarr }
 
-    # What is firing now (Alertmanager), and the newest message on the ntfy
-    # topic `homelab` (apps/infra/ntfy, read with the reader token). ntfy
-    # times are Unix seconds; `scale` makes them milliseconds for relativeDate.
+    # What is firing now (Alertmanager).
     - Notifications:
         - Firing:
             icon: mdi-alert-circle
@@ -173,19 +171,6 @@ config:
                 name: labels.alertname
                 label: labels.severity
                 limit: 5
-        - Latest:
-            icon: ntfy.png
-            href: https://ntfy.epricesx.duckdns.org/homelab
-            description: Newest notification
-            widget:
-              type: customapi
-              url: http://ntfy.infra.svc/homelab/json?poll=1&since=latest
-              headers:
-                Authorization: "Bearer {{HOMEPAGE_VAR_NTFY_TOKEN}}"
-              refreshInterval: 60000
-              mappings:
-                - { field: title, label: Last }
-                - { field: time, label: When, format: relativeDate, scale: 1000 }
 
     # Plain links with a pod status dot. Jellyfin, autobrr and Argo CD can get
     # widgets once they have API keys (types jellyfin, autobrr, argocd; keys
@@ -381,7 +366,7 @@ config:
                   query: max(last_over_time(r2_backup_bucket_bytes[2d]))
                   format: { type: bytes }
                 - label: Alerts
-                  # Only what is sent to ntfy (info alerts are not).
+                  # Only what is sent to Discord (info alerts are not).
                   query: count(ALERTS{alertstate="firing", severity=~"warning|critical", alertname!="Watchdog"}) or vector(0)
                   format: { type: number }
 
